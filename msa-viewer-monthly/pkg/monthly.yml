@@ -1,0 +1,78 @@
+name: Update leaderboards
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"        # wakes up every Monday 04:17 UTC; MSA_FREQUENCY decides whether to do anything
+  workflow_dispatch:             # lets you press "Run workflow" by hand
+    inputs:
+      force:
+        description: "Read everything even if the site says nothing changed (true/false)"
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monthly-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    # Nothing runs unless you have set the variable MSA_ENABLED to true (see README).
+    if: ${{ vars.MSA_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Decide whether this is a day to update
+        id: decide
+        env:
+          FREQ: ${{ vars.MSA_FREQUENCY }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          # Pressing "Run workflow" by hand always runs. Scheduled Mondays follow MSA_FREQUENCY:
+          #   weekly = every Monday, fortnightly = every second Monday, monthly = first Monday of the month
+          #   (the default if the variable is not set), manual = never on a schedule.
+          go=false
+          if [ "$EVENT" = "workflow_dispatch" ]; then go=true; else
+            week=$((10#$(date -u +%V))); day=$((10#$(date -u +%d)))
+            case "${FREQ:-monthly}" in
+              weekly) go=true ;;
+              fortnightly) [ $((week % 2)) -eq 0 ] && go=true ;;
+              monthly) [ "$day" -le 7 ] && go=true ;;
+              manual) go=false ;;
+              *) echo "Unknown MSA_FREQUENCY '$FREQ'; using monthly."; [ "$day" -le 7 ] && go=true ;;
+            esac
+          fi
+          echo "Frequency: ${FREQ:-monthly}. Run today: $go"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+      - if: steps.decide.outputs.go == 'true'
+        uses: actions/checkout@v4
+      - if: steps.decide.outputs.go == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: steps.decide.outputs.go == 'true'
+        run: pip install -r update/requirements.txt
+      - name: Read the changes and rebuild the site
+        if: steps.decide.outputs.go == 'true'
+        env:
+          MSA_CONTACT: ${{ vars.MSA_CONTACT }}
+          MSA_DELAY: "3"
+        run: |
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            python update/msa_update.py --force
+          else
+            python update/msa_update.py
+          fi
+      - name: Save the new data
+        if: steps.decide.outputs.go == 'true'
+        run: |
+          git config user.name "leaderboard-update"
+          git config user.email "leaderboard-update@users.noreply.github.com"
+          git add data docs
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+          else
+            git commit -m "Data update"
+            git push
+          fi

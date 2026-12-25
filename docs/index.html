@@ -16,7 +16,7 @@
 :root[data-theme="dark"]{--o1:#ffcba6;--o1t:#2a0d00;--o2:#ffa56c;--o2t:#2a0d00;--o3:#ff7a3d;--o3t:#2a0d00;--o4:#c9540f;--o4t:#fff;--o5:#8c3a0b;--o5t:#fff;--o6:#5c2709;--o6t:#fff;--bg:#0f1214;--surface:#171c1f;--ink:#edf0f1;--muted:#9aa6ad;--line:#2a3338;--accent:#ff7a3d;--chip:#222a2e;--good:#4cc38a;--s1:#338ced;--s2:#e76624;--h1:#84b9f3;--h1t:#0b1d33;--h2:#6aabf1;--h2t:#0b1d33;--h3:#338ced;--h3t:#0b1d33;--h4:#1b64be;--h4t:#fff;--h5:#0f4a96;--h5t:#fff;--h6:#0e3d7e;--h6t:#fff;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
-body{min-height:100vh;display:flex;flex-direction:column}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 body>main{flex:1 0 auto;width:100%;box-sizing:border-box}
 h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05;letter-spacing:.01em}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -37,7 +37,7 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05;
 .head .sub a{color:inherit;text-decoration:underline}
 @media(min-width:761px){.head h1{font-size:clamp(20px,calc((100vw - 306px)/19.4),37px);white-space:nowrap;flex:0 1 auto}.head{align-items:center}}
 @media(max-width:760px){.head{flex-wrap:wrap}.head .sub{flex:1 1 100%;text-align:left}}
-nav{display:grid;grid-template-columns:repeat(8,1fr);gap:0 2px;padding:10px 0 0;margin:0 -4px}
+nav{display:grid;grid-template-columns:repeat(7,1fr);gap:0 2px;padding:10px 0 0;margin:0 -4px}
 nav button{text-align:center;padding-left:6px;padding-right:6px}
 nav button,.tabs button{font:600 18px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;border:0;background:none;color:var(--muted);padding:12px 12px;border-bottom:4px solid transparent;cursor:pointer;white-space:nowrap}
 nav a.navlink{font:600 18px/1 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:12px 6px;border-bottom:4px solid transparent;white-space:nowrap;text-align:center;text-decoration:none}
@@ -219,7 +219,7 @@ th{border-bottom:2px solid var(--accent)}
 footer{border-top:3px solid var(--accent)}
 footer{position:relative;overflow:hidden;min-height:172px;box-sizing:border-box}
 footer>.wrap{position:relative;z-index:1}
-.heroes{position:absolute;z-index:0;top:0;left:50%;transform:translateX(-50%);width:min(100%,690px);height:min(100%,172px);background:url(heroes_footer.webp) center top/contain no-repeat;opacity:.28;pointer-events:none}
+.heroes{position:absolute;z-index:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,690px);height:min(100%,172px);background:url(heroes_footer.webp) center bottom/contain no-repeat;opacity:.28;pointer-events:none}
 :root[data-theme="dark"] .heroes{opacity:.26}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .heroes{opacity:.26}}
 .note{border-left:3px solid var(--o4);padding-left:10px}
@@ -234,9 +234,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 :root[data-theme="dark"] body::before{filter:none;mix-blend-mode:screen;opacity:.12}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{filter:none;mix-blend-mode:screen;opacity:.12}}
 
-tr.tmp td{background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
-tr.tmp td.time{font-style:italic}
-.tmpb{display:inline-block;font:600 10px/1.5 var(--body);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);border:1px dashed var(--accent);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:middle;font-style:normal}
+.tmpb{display:inline-block;width:14px;height:14px;margin-left:6px;vertical-align:-2px;color:var(--accent);cursor:help}.tmpb svg{display:block;width:14px;height:14px}
 
 @font-face{font-family:'GunPly';src:url(gunplay.woff2) format('woff2');font-weight:100 900;font-style:italic;font-display:swap}
 
@@ -319,13 +317,12 @@ td.veh img.vic{height:22px}
       <button data-view="areas">Areas</button>
       <button data-view="vehicles">Vehicles</button>
       <button data-view="racers">Drivers</button>
-      <button data-view="compare">Compare</button>
       <button data-view="countries">Countries</button>
       <button data-view="tiers">Tiers</button>
       <button data-view="hardcore">Hardcore</button>
       <button data-view="races">3 Laps</button>
       <button data-view="ghost">Ghost</button>
-      <button data-view="timeline">Timeline</button>
+      <button data-view="addtime">Add Time</button>
       <button data-view="fame">Hall of fame</button>
       <button data-view="games">Games</button>
       <a class="navlink" href="https://banzhaf.chickenkiller.com/index.php" target="_blank" rel="noopener noreferrer" title="Opens joban123's original site in a new tab">Joban123 &#8599;</a>
@@ -338,7 +335,7 @@ td.veh img.vic{height:22px}
 
 <footer>
   <div class="wrap">
-    <p>Times and rankings come from <a href="https://banzhaf.chickenkiller.com/index.php" target="_blank" rel="noopener noreferrer">joban123's MotorStorm Apocalypse site</a>, collected on <span class="coll">23 Dec 2026</span>. This is an independent re-layout of that data and is not run by the original author.</p>
+    <p>Times and rankings come from <a href="https://banzhaf.chickenkiller.com/index.php" target="_blank" rel="noopener noreferrer">joban123's MotorStorm Apocalypse site</a>, collected on 23 Dec 2026. This is an independent re-layout of that data and is not run by the original author.</p>
     <p>Every result on the original time trial boards is included: all drivers on every track and every vehicle class, each driver's results and full history, plus country, hardcore and race boards. Compare is built here from the drivers' own times.</p>
   </div>
   <div class="heroes" aria-hidden="true"></div>
@@ -357,19 +354,20 @@ function dt(ep){if(ep==null)return 'never';return new Date(ep*1000).toLocaleDate
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function cc(i){var c=CCM[R[i]];return c?'<span class="cc" data-cc="'+c+'">'+c.toUpperCase()+'</span>':''}
 function who(i){return '<span class="wh"><a class="who" role="button" tabindex="0" data-racer="'+i+'">'+esc(R[i])+'</a>'+cc(i)+'</span>'}
+function vin(v){return (v>=0&&v<=3?'on':'in')+' the '+VN[v]}
 function whoName(n){var i=name2[n];if(i==null&&EXI[n]!=null)return '<span class="wh"><a class="who" role="button" tabindex="0" data-racer="'+(100000+EXI[n])+'">'+esc(n)+'</a></span>';return i==null?esc(n):who(i)}
 function opts(arr,sel,first){return (first||'')+arr.map(function(n,i){return '<option value="'+i+'"'+(String(i)===String(sel)?' selected':'')+'>'+esc(n)+'</option>'}).join('')}
 function trackOpts(sel,first){return (first||'')+TN.map(function(n,i){return '<option value="'+(i+1)+'"'+(String(i+1)===String(sel)?' selected':'')+'>'+(i+1)+'. '+esc(n)+'</option>'}).join('')}
 async function j(u){var r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.json()}
 
-var state={view:'overall',track:1,veh:'all',q:'',limit:100,vv:1,racer:-1,rtab:'best',rv:'all',ht:'all',hlim:100,ca:-1,cb:-1,hct:0,ron:'Y',rpk:'Y',rt:'all',ptrack:0,pveh:'all',tvt:'all',tmet:'top10',tmode:'tt',area:-1,alim:50,avtr:'all',avch:'all',rveh:'best',cmet:'racers',ay:'all',aday:-1,gt:1,gv:'all',gtime:'',gr:-1,gm:'next',tll:'class',tlp:'month',tlt:'all',tll2:50,fl:'class',fk:'dom',fk2:15,gtab:'faster',gd:'easy'};
-var views=['overall','tracks','areas','vehicles','racers','compare','countries','tiers','hardcore','races','ghost','timeline','fame','games'];
+var state={view:'overall',dmode:'find',fmode:'fame',track:1,veh:'all',q:'',limit:100,vv:1,racer:-1,rtab:'best',rv:'all',ht:'all',hlim:100,ca:-1,cb:-1,hct:0,ron:'Y',rpk:'Y',rt:'all',ptrack:0,pveh:'all',tvt:'all',tmet:'top10',tmode:'tt',area:-1,alim:50,avtr:'all',avch:'all',rveh:'best',cmet:'racers',ay:'all',aday:-1,gt:1,gv:'all',gtime:'',gr:-1,gm:'next',tll:'class',tlp:'month',tlt:'all',tll2:50,fl:'class',fk:'dom',fk2:15,gtab:'faster',gd:'easy'};
+var views=['overall','tracks','areas','vehicles','racers','compare','countries','tiers','hardcore','races','ghost','addtime','timeline','fame','games'];
 var el=document.getElementById('view');
 
 /* ---------- views ---------- */
 
 /* ---------- rotating tiles on Overall ---------- */
-var TS={a:0,b:0,c:-1,ra:-1,rc:null,_tk:null},TILEMS=20000;
+var TS={a:0,b:0,c:-1,ra:-1,rc:null,_tk:null},TILEMS=10000;
 function pickRand(n,not){var x;do{x=Math.floor(Math.random()*n)}while(n>1&&x===not);return x}
 function tile(k,v,s){return '<div class="k">'+k+'</div><div class="v">'+v+'</div><div class="s">'+s+'</div>'}
 function tileA(){
@@ -470,7 +468,7 @@ function ensure(key,url,cb){
 }
 function needResults(){return ensure('res','results.json',function(d){results=d;resBy={};d.forEach(function(r){(resBy[r[0]]=resBy[r[0]]||[]).push(r)})})}
 function needHistory(){return ensure('his','history.json',function(d){history=d;histBy={};d.forEach(function(r){(histBy[r[0]]=histBy[r[0]]||[]).push(r)})})}
-function needRaceAll(){return ensure('rall','race_vehicle.json',function(d){raceVeh=d})}
+function needRaceAll(){return ensure('rall','race_vehicle.json',function(d){raceVeh=d;applyRaceVeh()})}
 function needWorld(){return ensure('world','world.json',function(d){world=d})}
 function needHc(){return ensure('hcp','hardcore_players.json',function(d){hcp=d;hcBy={};d.forEach(function(r){(hcBy[r[0]]=hcBy[r[0]]||[]).push(r)})})}
 function failed(k){return String(loading[k]||'').indexOf('failed')===0}
@@ -623,7 +621,7 @@ function lapsPanel(i){
   for(var k=1;k<=35;k++){
     var bt={},mine=null;
     for(var v=1;v<=VN.length;v++){var l=B2[k+'_'+v];if(!l)continue;
-      l.forEach(function(x,j){if(bt[x[0]]==null||x[1]<bt[x[0]])bt[x[0]]=x[1];if(x[0]===ri)rows.push({k:k,v:v,pos:j+1,of:l.length,tm:x[1],gap:x[1]-l[0][1],d:x[2]})})}
+      l.forEach(function(x,j){if(bt[x[0]]==null||x[1]<bt[x[0]])bt[x[0]]=x[1];if(x[0]===ri)rows.push({k:k,v:v,pos:j+1,of:l.length,tm:x[1],gap:x[1]-l[0][1],d:x[2],tp:rmv(k,v,ri,x[1])})})}
     if(bt[ri]!=null){var n=0;for(var q in bt)if(bt[q]<bt[ri])n++;tr[k]={best:bt[ri],op:n+1,of:Object.keys(bt).length}}
   }
   if(!rows.length)return '<div class="card empty">No online 3-lap race times with perks for this driver.</div>';
@@ -632,10 +630,14 @@ function lapsPanel(i){
   var h='<div class="chips"><span class="chip">Times set <b>'+rows.length+'</b></span><span class="chip">On <b>'+tk+'</b> of 35 tracks</span><span class="chip">#1 in a vehicle <b>'+firsts+'</b> times</span></div>';
   h+='<div class="card scroll"><table><thead><tr><th>Track</th><th>Vehicle</th><th class="num">Pos</th><th class="num hide-sm">Track pos</th><th class="num">Time</th><th class="num hide-sm">Behind best</th><th class="num hide-sm">Updated</th></tr></thead><tbody>';
   rows.forEach(function(r){var t=tr[r.k],isb=t&&t.best===r.tm;
-    h+='<tr class="'+(r.pos<4?'top3 '+MED[r.pos]:'')+'"><td class="name"><button class="link" data-r3="'+r.k+'" data-r3v="best">'+r.k+'. '+esc(TN[r.k-1])+'</button></td><td class="veh"><button class="link" data-r3="'+r.k+'" data-r3v="'+(r.v-1)+'">'+vic(r.v-1)+esc(VN[r.v-1])+'</button></td><td class="num pos" style="width:auto">'+r.pos+' <small class="of">of '+r.of+'</small></td><td class="num hide-sm">'+(isb?'#'+t.op+' <small class="of">of '+t.of+'</small>':'')+'</td><td class="num time">'+fmt(r.tm)+'</td><td class="num gap hide-sm">'+(r.gap?gap(r.gap):'')+'</td><td class="num hide-sm">'+esc(r.d)+'</td></tr>'});
+    h+='<tr class="'+(r.pos<4?'top3 '+MED[r.pos]:'')+'"><td class="name"><button class="link" data-r3="'+r.k+'" data-r3v="best">'+r.k+'. '+esc(TN[r.k-1])+'</button></td><td class="veh"><button class="link" data-r3="'+r.k+'" data-r3v="'+(r.v-1)+'">'+vic(r.v-1)+esc(VN[r.v-1])+'</button></td><td class="num pos" style="width:auto">'+r.pos+' <small class="of">of '+r.of+'</small></td><td class="num hide-sm">'+(isb?'#'+t.op+' <small class="of">of '+t.of+'</small>':'')+'</td><td class="num time">'+fmt(r.tm)+(r.tp||'')+'</td><td class="num gap hide-sm">'+(r.gap?gap(r.gap):'')+'</td><td class="num hide-sm">'+esc(r.d)+'</td></tr>'});
   return h+'</tbody></table></div><p class="note">Every online 3-lap race time with perks that this driver has set, one row per track and vehicle. Pos is their place on that vehicle\'s board. Track pos is their place on the track\'s all-vehicle board, shown on their fastest time. Click a track for its 3 Laps page, or a vehicle for that vehicle\'s board.</p>';
 }
 function racers(){
+  var bar='<div class="tabs" role="tablist"><button data-dmode="find" aria-current="'+(state.dmode!=='compare')+'">Find a driver</button><button data-dmode="compare" aria-current="'+(state.dmode==='compare')+'">Compare two drivers</button></div>';
+  return bar+(state.dmode==='compare'?compare():racersFind());
+}
+function racersFind(){
   var q=state.q.trim().toLowerCase();
   var h='<div class="tools"><label class="grow">Search drivers<input id="q" type="search" placeholder="Type part of a name" value="'+esc(state.q)+'" autocomplete="off"></label></div>';
   if(q){var m=[];R.forEach(function(n,i){if((best[i]||LAPS[n])&&n.toLowerCase().indexOf(q)>-1)m.push(i)});
@@ -791,15 +793,15 @@ function raceVehicle(){
     var rows='',have=0,fast=0,tot=0,totb=0;
     for(var k=1;k<=35;k++){var l=B2[k+'_'+(v+1)],bt=bestRace(k);
       if(l){have++;tot+=l[0][1];totb+=bt;if(l[0][1]===bt)fast++}
-      rows+='<tr><td class="name"><button class="link" data-rtrack="'+k+'">'+k+'. '+esc(TN[k-1])+'</button></td>'+(l?'<td class="name">'+whoName(N2[l[0][0]])+'</td><td class="num time">'+fmt(l[0][1])+'</td><td class="num gap">'+(l[0][1]===bt?'fastest vehicle':gap(l[0][1]-bt))+'</td><td class="num hide-sm">'+l.length+'</td>':'<td class="gap" colspan="4">No race times in the '+esc(VN[v])+'</td>')+'</tr>'}
+      rows+='<tr><td class="name"><button class="link" data-rtrack="'+k+'">'+k+'. '+esc(TN[k-1])+'</button></td>'+(l?'<td class="name">'+whoName(N2[l[0][0]])+'</td><td class="num time">'+fmt(l[0][1])+rmv(k,v+1,l[0][0],l[0][1])+'</td><td class="num gap">'+(l[0][1]===bt?'fastest vehicle':gap(l[0][1]-bt))+'</td><td class="num hide-sm">'+l.length+'</td>':'<td class="gap" colspan="4">No race times '+esc(vin(v))+'</td>')+'</tr>'}
     h+='<div class="chips"><span class="chip">Times on <b>'+have+'</b> of 35 tracks</span><span class="chip">Fastest vehicle on <b>'+fast+'</b></span>'+(have?'<span class="chip">All times added up <b>'+fmt(tot)+'</b>'+(have<35?' (on '+have+' tracks)':'')+'</span>':'')+'</div>';
-    return h+'<div class="card scroll"><table><thead><tr><th>Track</th><th>Fastest driver</th><th class="num">Time</th><th class="num">Behind best vehicle</th><th class="num hide-sm">Drivers</th></tr></thead><tbody>'+rows+'</tbody>'+(have?'<tfoot><tr class="total"><td class="name">All times added up'+(have<35?' ('+have+' of 35 tracks)':'')+'</td><td></td><td class="num time">'+fmt(tot)+'</td><td class="num gap">'+gap(tot-totb)+'</td><td class="hide-sm"></td></tr></tfoot>':'')+'</table></div><p class="note">The fastest online 3-lap race time with perks in the '+esc(VN[v])+' on each track, including drivers whose best time on that track is in a different vehicle. Select a track for its full board.</p>';
+    return h+'<div class="card scroll"><table><thead><tr><th>Track</th><th>Fastest driver</th><th class="num">Time</th><th class="num">Behind best vehicle</th><th class="num hide-sm">Drivers</th></tr></thead><tbody>'+rows+'</tbody>'+(have?'<tfoot><tr class="total"><td class="name">All times added up'+(have<35?' ('+have+' of 35 tracks)':'')+'</td><td></td><td class="num time">'+fmt(tot)+'</td><td class="num gap">'+gap(tot-totb)+'</td><td class="hide-sm"></td></tr></tfoot>':'')+'</table></div><p class="note">The fastest online 3-lap race time with perks '+esc(vin(v))+' on each track, including drivers whose best time on that track is in a different vehicle. Select a track for its full board.</p>';
   }
   var l2=B2[t+'_'+(v+1)]||[],bt2=bestRace(+t);
   h+='<div class="card scroll"><table><thead><tr><th>Pos</th><th>Driver</th><th class="num">Time</th><th class="num">Behind</th><th class="num hide-sm">Updated</th></tr></thead><tbody>';
-  if(!l2.length)h+='<tr><td colspan="5" class="empty">Nobody has an online race time with perks in the '+esc(VN[v])+' on this track.</td></tr>';
-  l2.forEach(function(r,i){h+='<tr class="'+(i<3?'top3 '+MED[i+1]:'')+'"><td class="pos">'+(i+1)+'</td><td class="name">'+whoName(N2[r[0]])+'</td><td class="num time">'+fmt(r[1])+'</td><td class="num gap">'+gap(r[1]-l2[0][1])+'</td><td class="num hide-sm">'+esc(r[2])+'</td></tr>'});
-  return h+'</tbody></table></div><p class="note">Every online 3-lap race time with perks in the '+esc(VN[v])+' on '+esc(TN[t-1])+'.'+(l2.length?(l2[0][1]===bt2?' This is the fastest vehicle on this track.':' The fastest vehicle on this track is '+gapTxt(l2[0][1]-bt2)+' quicker than this record.'):'')+'</p>';
+  if(!l2.length)h+='<tr><td colspan="5" class="empty">Nobody has an online race time with perks '+esc(vin(v))+' on this track.</td></tr>';
+  l2.forEach(function(r,i){h+='<tr class="'+(i<3?'top3 '+MED[i+1]:'')+'"><td class="pos">'+(i+1)+'</td><td class="name">'+whoName(N2[r[0]])+'</td><td class="num time">'+fmt(r[1])+rmv(t,v+1,r[0],r[1])+'</td><td class="num gap">'+gap(r[1]-l2[0][1])+'</td><td class="num hide-sm">'+esc(r[2])+'</td></tr>'});
+  return h+'</tbody></table></div><p class="note">Every online 3-lap race time with perks '+esc(vin(v))+' on '+esc(TN[t-1])+'.'+(l2.length?(l2[0][1]===bt2?' This is the fastest vehicle on this track.':' The fastest vehicle on this track is '+gapTxt(l2[0][1]-bt2)+' quicker than this record.'):'')+'</p>';
 }
 function races(){
   var yy=state.ron==='Y'&&state.rpk==='Y',vmode=yy&&state.rveh!=='best';
@@ -814,7 +816,7 @@ function races(){
   if(!d||!d.rows.length)return h+'<tbody><tr><td class="empty">No 3-lap race times recorded for this combination.</td></tr></tbody></table></div><p class="note">Race times are sparse on the original site. Online with perks has the most results.'+hint+'</p>';
   var sum=state.rt==='all';
   h+='<thead><tr><th>Pos</th><th>Driver</th>'+(sum?'':'<th>Vehicle</th>')+'<th class="num">Time</th><th class="num hide-sm">Updated</th></tr></thead><tbody>';
-  d.rows.forEach(function(r){var tm=sum?r[3]:r[4],up=sum?r[4]:r[5];h+='<tr class="'+(+r[0]<4?'top3 '+MED[+r[0]]:'')+'"><td class="pos">'+esc(r[0])+'</td><td class="name">'+whoName(r[1])+'</td>'+(sum?'':'<td class="veh">'+vic(r[3])+esc(r[3])+'</td>')+'<td class="num time">'+esc(tm)+'</td><td class="num hide-sm">'+esc(String(up).slice(0,10))+'</td></tr>'});
+  d.rows.forEach(function(r){var tm=sum?r[3]:r[4],up=sum?r[4]:r[5];h+='<tr class="'+(+r[0]<4?'top3 '+MED[+r[0]]:'')+'"><td class="pos">'+esc(r[0])+'</td><td class="name">'+whoName(r[1])+'</td>'+(sum?'':'<td class="veh">'+vic(r[3])+esc(r[3])+'</td>')+'<td class="num time">'+esc(tm)+(sum?'':rmk(state.ron,state.rpk,state.rt,r[1],parseT(tm)))+'</td><td class="num hide-sm">'+esc(String(up).slice(0,10))+'</td></tr>'});
   return h+'</tbody></table></div><p class="note">3-lap race results, each driver shown with their best vehicle. Drivers in the summed view have a race time on every track.'+(yy?' Pick a vehicle to see every driver\'s time in it, even where their best time is in another vehicle.':hint)+'</p>';
 }
 
@@ -1013,7 +1015,7 @@ function recordHistory(){
   var pts=ev.map(function(e){var r=e.r;return {x:r[5],y:r[3],r:5,tip:dt(r[5])+' · '+R[r[0]]+' · '+fmt(r[3])+' · '+VN[r[2]]+(e.prev?' (−'+gapTxt(e.prev-r[3])+')':'')}});
   var line=ev.map(function(e){return {x:e.r[5],y:e.r[3]}}),last=ev[ev.length-1].r;
   var h=title+'<div class="card chartbox">'+lineSvg({pts:pts,line:line,xmin:ev[0].r[5],xmax:dEnd,aria:'Record time on '+TN[t-1]+' over time',label:{x:last[5],y:last[3],text:R[last[0]]+' '+fmt(last[3])}})+'</div>';
-  h+='<p class="note">The best time ever uploaded on '+esc(TN[t-1])+(v==='all'?' in any vehicle':' in the '+esc(VN[v]))+', as it dropped over time. Faster is higher. Each dot is a new record. Only '+ev.length+' record changes are shown, and the history starts at '+dt(history.reduce(function(a,r){return Math.min(a,r[5])},1e12))+'.'+(dropped?' '+dropped+' uploaded '+(dropped===1?'time that is':'times that are')+' faster than the current record '+(dropped===1?'was':'were')+' left out, as '+(dropped===1?'it is':'they are')+' no longer on the board.':'')+(mn!==rec?' The history does not include the exact current record, so the last dot is slightly slower than the board.':'')+'</p>';
+  h+='<p class="note">The best time ever uploaded on '+esc(TN[t-1])+(v==='all'?' in any vehicle':' '+esc(vin(v)))+', as it dropped over time. Faster is higher. Each dot is a new record. Only '+ev.length+' record changes are shown, and the history starts at '+dt(history.reduce(function(a,r){return Math.min(a,r[5])},1e12))+'.'+(dropped?' '+dropped+' uploaded '+(dropped===1?'time that is':'times that are')+' faster than the current record '+(dropped===1?'was':'were')+' left out, as '+(dropped===1?'it is':'they are')+' no longer on the board.':'')+(mn!==rec?' The history does not include the exact current record, so the last dot is slightly slower than the board.':'')+'</p>';
   h+='<details class="card dtl"><summary>Show all '+ev.length+' record holders</summary><div class="scroll"><table><thead><tr><th>Date</th><th>Driver</th><th>Vehicle</th><th class="num">Time</th><th class="num">Improved by</th></tr></thead><tbody>'+ev.slice().reverse().map(function(e){var r=e.r;return '<tr><td>'+dt(r[5])+'</td><td class="name">'+who(r[0])+'</td><td class="veh">'+VN[r[2]]+'</td><td class="num time">'+fmt(r[3])+'</td><td class="num gap">'+(e.prev?gapTxt(e.prev-r[3]):'first')+'</td></tr>'}).join('')+'</tbody></table></div></details>';
   return h;
 }
@@ -1065,9 +1067,9 @@ function ghostClose(){
   h+='<div class="card scroll"><table><thead><tr><th>Track</th><th>Vehicle</th><th>Pos</th><th class="num">Time</th><th class="num">Find</th><th>'+(mode==='record'?'Record holder':'Driver above')+'</th></tr></thead><tbody>'+rows.slice(0,12).map(function(x){return '<tr><td class="name"><button class="link" data-gb="'+x.t+'_'+x.v+'">'+x.t+'. '+esc(TN[x.t-1])+'</button></td><td class="veh">'+vic(x.v-1)+esc(VN[x.v-1])+'</td><td class="pos">'+x.pos+'</td><td class="num time">'+fmt(x.cs)+'</td><td class="num gap">'+gapTxt(x.need)+'</td><td class="name">'+who(x.who)+'</td></tr>'}).join('')+'</tbody></table></div><p class="note">The smallest improvements that would move '+esc(R[i])+' up a place'+(mode==='record'?' to the record':'')+', across every track and vehicle class. "Find" is the time to cut to get ahead. Click a track to see that board in the ghost view.</p>';
   return h;
 }
-function ghost(){return ghostMain()+ghostClose()+tempPanel()}
-/* ---------- temporary times (while joban123's site is down) ---------- */
-var TEMPKEY='msa-temp-v1',TEMPS=[],TEMPK={},TEMPO={},TEMPGONE=0,TMPB=' <span class="tmpb" data-tip="Temporary time, added on this site and not on joban123\'s yet">temp</span>';
+function ghost(){return ghostMain()+ghostClose()}
+/* ---------- times added on this site (not yet on joban123's) ---------- */
+var TEMPKEY='msa-temp-v1',TEMPS=[],TEMPK={},TEMPO={},TEMPGONE=0,TMPB=' <span class="tmpb" data-tip="Not on joban123\'s site yet" aria-label="Not on joban123\'s site yet"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.5V8l2.4 1.6"/></svg></span>';
 function loadTemps(){try{var a=JSON.parse(localStorage.getItem(TEMPKEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 function saveTemps(a){try{localStorage.setItem(TEMPKEY,JSON.stringify(a))}catch(e){}}
 function applyTemps(){
@@ -1076,7 +1078,7 @@ function applyTemps(){
   all.forEach(function(x){
     if(!x||!CB[x.t+'_'+x.v])return;
     var ri=lower[String(x.n).toLowerCase()];
-    if(ri!=null){var cur=null;CB[x.t+'_'+x.v].forEach(function(r){if(r[0]===ri)cur=r});if(cur&&cur[1]<=x.cs){TEMPGONE++;return}}
+    if(ri!=null){var cur=null;CB[x.t+'_'+x.v].forEach(function(r){if(r[0]===ri)cur=r});if(cur&&cur[1]<=x.cs){TEMPGONE++;markPruned(x.id);return}}
     keep.push(x);
   });
   if(keep.length!==all.length)saveTemps(keep);
@@ -1107,37 +1109,155 @@ function tempTotals(){
   });
   if(Object.keys(aff).length)O.sort(function(a,b){return a[1]-b[1]});
 }
+var RKEY='msa-race-v1',RTEMPS=[],RTM={},RTMV={},RGONE=0;
+function loadRT(){try{var a=JSON.parse(localStorage.getItem(RKEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function saveRT(a){try{localStorage.setItem(RKEY,JSON.stringify(a))}catch(e){}}
+function stamp(ms){return new Date(ms).toISOString().slice(0,19).replace('T',' ')}
+function rmk(on,pk,t,name,cs){return RTM[on+pk+'|'+t+'|'+String(name).toLowerCase()+'|'+cs]?TMPB:''}
+function rmv(t,v,ri,cs){return RTMV[t+'_'+v+'|'+ri+'|'+cs]?TMPB:''}
+/* 3-lap times added here: best-per-track boards first (at start), per-vehicle boards once race_vehicle.json is loaded */
+function applyRaceInit(){
+  var all=loadRT(),keep=[];RTEMPS=[];
+  all.sort(function(a,b){return a.cs-b.cs});
+  all.forEach(function(x){
+    if(!x||!(x.t>=1&&x.t<=35)||!VN[x.v-1]||!(x.cs>0))return;
+    var yy=x.on==='Y'&&x.pk==='Y',key=x.on+x.pk+'_fast_'+x.t,d=core.race[key]||(core.race[key]={head:'',rows:[]}),low=String(x.n).toLowerCase(),ci=-1;
+    d.rows.forEach(function(r,i){if(String(r[1]).toLowerCase()===low)ci=i});
+    if(ci>-1&&parseT(d.rows[ci][4])<=x.cs){if(!yy){RGONE++;markPruned(x.id);return}keep.push(x);RTEMPS.push(x);return}
+    if(ci>-1)d.rows.splice(ci,1);
+    var p=0;while(p<d.rows.length&&parseT(d.rows[p][4])<=x.cs)p++;
+    d.rows.splice(p,0,['0',x.n,'',VN[x.v-1],fmt(x.cs),stamp(x.a)]);
+    d.rows.forEach(function(r,i){r[0]=String(i+1)});
+    RTM[x.on+x.pk+'|'+x.t+'|'+low+'|'+x.cs]=1;keep.push(x);RTEMPS.push(x);
+  });
+  if(keep.length!==all.length)saveRT(keep);
+}
+function applyRaceVeh(){
+  if(!raceVeh)return;
+  var all=loadRT(),keep=[],lowN={};
+  if(!all.length)return;
+  raceVeh.n.forEach(function(n,i){lowN[n.toLowerCase()]=i});
+  all.sort(function(a,b){return a.cs-b.cs});
+  all.forEach(function(x){
+    if(!(x.on==='Y'&&x.pk==='Y')){keep.push(x);return}
+    var low=String(x.n).toLowerCase(),ri=lowN[low];
+    if(ri==null){ri=raceVeh.n.length;raceVeh.n.push(x.n);lowN[low]=ri}
+    var bk=x.t+'_'+x.v,b=raceVeh.b[bk]||(raceVeh.b[bk]=[]);
+    for(var i=b.length-1;i>=0;i--)if(b[i][0]===ri){if(b[i][1]<=x.cs){RGONE++;markPruned(x.id);return}b.splice(i,1)}
+    var p=0;while(p<b.length&&b[p][1]<=x.cs)p++;
+    b.splice(p,0,[ri,x.cs,stamp(x.a).slice(0,10)]);RTMV[bk+'|'+ri+'|'+x.cs]=1;keep.push(x);
+  });
+  if(keep.length!==all.length)saveRT(keep);
+  RTEMPS=keep;
+}
+/* ---------- shared list of added times (a Supabase table, set up in config.json; the local copy is a cache) ---------- */
+var SH=false,SHCFG=null,SHFIRST=true,SHBAR=false;
+function lsGet(k){try{var a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function lsSet(k,a){try{localStorage.setItem(k,JSON.stringify(a))}catch(e){}}
+function markPruned(id){if(!id)return;var a=lsGet('msa-pruned-v1');if(a.indexOf(id)<0){a.push(id);lsSet('msa-pruned-v1',a)}}
+function newId(){try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}}
+function shReq(path,opt){opt=opt||{};var h={apikey:SHCFG.key,'Content-Type':'application/json'};if(/^eyJ/.test(SHCFG.key))h.Authorization='Bearer '+SHCFG.key;for(var k in opt.headers)h[k]=opt.headers[k];
+  return fetch(SHCFG.url.replace(/\/+$/,'')+'/rest/v1/'+path,{method:opt.method||'GET',headers:h,body:opt.body})}
+function shEntry(r){var x={id:String(r.id),k:r.kind==='r'?'r':'ta',n:String(r.name),t:+r.track,v:+r.vehicle,cs:+r.cs,a:Date.parse(r.created_at)||Date.now()};if(x.k==='r'){x.on=r.online==='N'?'N':'Y';x.pk=r.perks==='N'?'N':'Y'}return x}
+function shValid(x){return x&&x.id&&x.n&&x.n.length<=40&&x.t>=1&&x.t<=35&&x.v>=1&&x.v<=VN.length&&x.cs>=3000&&x.cs<=360000}
+function shFetch(){return shReq('added_times?select=*&order=created_at.asc&limit=5000').then(function(r){if(!r.ok)throw new Error('fetch');return r.json()}).then(function(rows){return rows.map(shEntry).filter(shValid)})}
+/* resolves 'ok', 'rejected' (the server refused it) or 'down' (could not reach it) */
+function shPost(x){var b={id:x.id,kind:x.k==='r'?'r':'ta',name:x.n,track:x.t,vehicle:x.v,cs:x.cs};if(x.k==='r'){b.online=x.on;b.perks=x.pk}
+  return shReq('added_times',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(b)}).then(function(r){return r.ok||r.status===409?'ok':(r.status>=400&&r.status<500?'rejected':'down')}).catch(function(){return 'down'})}
+function shSig(a){return a.map(function(x){return x.id}).sort().join(',')}
+function shSync(docs){
+  var pruned=lsGet('msa-pruned-v1'),inDb={};
+  docs.forEach(function(x){inDb[x.id]=1});
+  var cache=loadTemps().map(function(x){x.k='ta';return x}).concat(loadRT().map(function(x){x.k='r';return x})),pending=[];
+  cache.forEach(function(x){if(!inDb[x.id]&&pruned.indexOf(x.id)<0)pending.push(x)});
+  pending.forEach(function(x){shPost(x).then(function(st){if(st==='rejected'){markPruned(x.id);saveTemps(loadTemps().filter(function(y){return y.id!==x.id}));saveRT(loadRT().filter(function(y){return y.id!==x.id}))}})});
+  var want=docs.filter(function(x){return pruned.indexOf(x.id)<0}).concat(pending);
+  if(shSig(want)===shSig(cache))return;
+  saveTemps(want.filter(function(x){return x.k!=='r'}).map(function(x){var o={};for(var k in x)if(k!=='k')o[k]=x[k];return o}));
+  saveRT(want.filter(function(x){return x.k==='r'}));
+  var sig=shSig(want);
+  if(SHFIRST){var done='';try{done=sessionStorage.getItem('msa-shreload')||''}catch(e){}if(done!==sig){try{sessionStorage.setItem('msa-shreload',sig)}catch(e){}location.reload();return}}
+  shBar();
+}
+function shBar(){
+  if(SHBAR)return;SHBAR=true;
+  var b=document.createElement('button');b.className='btn';b.id='shbar';b.textContent='New times were added by someone. Show them';
+  b.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;box-shadow:0 4px 18px rgba(0,0,0,.25);border-color:var(--accent)';
+  b.onclick=function(){location.reload()};document.body.appendChild(b);
+}
+function shRun(){shFetch().then(function(docs){shSync(docs);SHFIRST=false;if(state.view==='addtime')render(true)}).catch(function(){})}
+function sharedInit(){
+  fetch('config.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(c){
+    if(!c||!c.url||!c.key||!/^https:\/\//.test(c.url))return;
+    SHCFG=c;SH=true;if(state.view==='addtime')render(true);shRun();setInterval(function(){if(!document.hidden)shRun()},120000);
+  }).catch(function(){});
+}
 function tempMsg(m){try{sessionStorage.setItem('msa-temp-msg',m||'')}catch(e){}}
-function tempText(){return TEMPS.map(function(x){return R[x.ri]+' | '+TN[x.t-1]+' | '+VN[x.v-1]+' | '+fmt(x.cs)}).join('\n')}
-function tempPanel(){
+function addedItems(){
+  var a=TEMPS.map(function(x){return {k:'ta',x:x,n:R[x.ri]}}).concat(RTEMPS.map(function(x){return {k:'r',x:x,n:x.n}}));
+  a.sort(function(p,q){return q.x.a-p.x.a});return a;
+}
+function typeLabel(it){var x=it.x;return it.k==='ta'?'Time attack':'3 laps · '+(x.on==='Y'?'Online':'Offline')+' · '+(x.pk==='Y'?'With perks':'Without perks')}
+function tempText(){return addedItems().map(function(it){var x=it.x;return it.n+' | '+typeLabel(it)+' | '+TN[x.t-1]+' | '+VN[x.v-1]+' | '+fmt(x.cs)}).join('\n')}
+function itemPos(it){
+  var x=it.x,pos=0;
+  if(it.k==='ta'){CB[x.t+'_'+x.v].forEach(function(r,i){if(r[0]===x.ri)pos=i+1});return pos}
+  if(x.on==='Y'&&x.pk==='Y'){if(!raceVeh)return '';var ri=raceVeh.n.indexOf(x.n);(raceVeh.b[x.t+'_'+x.v]||[]).forEach(function(r,i){if(r[0]===ri)pos=i+1});return pos}
+  var d=core.race[x.on+x.pk+'_fast_'+x.t];if(d)d.rows.forEach(function(r,i){if(String(r[1]).toLowerCase()===String(x.n).toLowerCase())pos=i+1});return pos;
+}
+function addtime(){
+  needRaceAll();
   var msg='';try{msg=sessionStorage.getItem('msa-temp-msg')||'';sessionStorage.removeItem('msa-temp-msg')}catch(e){}
-  var h='<h2 class="sec">Temporary times</h2><p class="note" style="margin:0 0 12px">If joban123\'s site is down, add a time here. It shows on the leaderboards on this site with a small <span class="tmpb">temp</span> tag and waits in the list below, ready to be entered on his site later. When this site next updates from his and his site has that time (or a faster one), the temporary time is removed by itself. Temporary times are kept in this browser only, so other people do not see them.</p>';
-  if(TEMPGONE)h+='<p class="note" style="margin:0 0 12px">'+TEMPGONE+' temporary time'+(TEMPGONE===1?' was':'s were')+' removed because joban123\'s site now has '+(TEMPGONE===1?'it':'them')+'.</p>';
+  var ty=state.atype||'ta',gone=TEMPGONE+RGONE,nm=esc(state.atn||'');
+  var h='<h2 class="sec" style="margin-top:0">Add a time</h2><p class="note" style="margin:0 0 12px">Add a time that is not on joban123\'s site yet, for time attack (any track and vehicle) or 3 laps. It shows on the leaderboards on this site with a small clock icon'+TMPB+' (hover it to see why) and waits in the list below, so you can enter it on his site later. When this site next updates from his: if he has a faster time, or the same time, for that driver on that board, his time is used and yours is cleared from the list. If he has nothing newer, yours stays as it is. '+(SH?'Added times are shared with everyone who uses this site. Nobody can remove one here; only the site owner can.':'')+'</p>';
+  if(gone)h+='<p class="note" style="margin:0 0 12px">'+gone+' added time'+(gone===1?' is':'s are')+' now on joban123\'s site, so '+(gone===1?'it was':'they were')+' cleared from the list.</p>';
   if(msg)h+='<p class="note tmsg" style="margin:0 0 12px">'+esc(msg)+'</p>';
-  h+='<div class="tools"><label class="grow">Driver<input id="tname" placeholder="Name exactly as on joban123\'s site" autocomplete="off"></label>'+
+  h+='<div class="tools"><label>Type<select id="atype"><option value="ta"'+(ty==='ta'?' selected':'')+'>Time attack</option><option value="r"'+(ty==='r'?' selected':'')+'>3 laps</option></select></label>'+
+   (ty==='r'?'<label>Mode<select id="aon"><option value="Y"'+(state.aon!=='N'?' selected':'')+'>Online</option><option value="N"'+(state.aon==='N'?' selected':'')+'>Offline</option></select></label><label>Perks<select id="apk"><option value="Y"'+(state.apk!=='N'?' selected':'')+'>With perks</option><option value="N"'+(state.apk==='N'?' selected':'')+'>Without perks</option></select></label>':'')+
+   '<label class="grow">Driver<input id="tname" placeholder="Name exactly as on joban123\'s site" autocomplete="off" value="'+nm+'"></label>'+
    '<label>Track<select id="ttrk">'+trackOpts(state.gt||1)+'</select></label><label>Vehicle<select id="tveh">'+opts(VN,state.gv==null?'0':state.gv)+'</select></label>'+
-   '<label>Time<input id="ttime" placeholder="0:52.43" autocomplete="off" style="width:110px"></label><button class="btn" id="tadd">Add temporary time</button></div>';
-  if(!TEMPS.length)return h+'<p class="note">No temporary times at the moment.</p>';
-  h+='<div class="card scroll"><table><thead><tr><th>Driver</th><th>Track</th><th>Vehicle</th><th class="num">Time</th><th class="num">Class pos</th><th class="num hide-sm">Added</th><th></th></tr></thead><tbody>';
-  TEMPS.forEach(function(x){var l=CB[x.t+'_'+x.v],pos=0;l.forEach(function(r,i){if(r[0]===x.ri)pos=i+1});
-    h+='<tr class="tmp"><td class="name">'+who(x.ri)+'</td><td>'+esc(TN[x.t-1])+'</td><td class="veh">'+vic(x.v-1)+esc(VN[x.v-1])+'</td><td class="num time">'+fmt(x.cs)+'</td><td class="num">'+(pos||'')+'</td><td class="num hide-sm">'+dt(Math.round(x.a/1000))+'</td><td class="num"><button class="btn" data-tdel="'+x.id+'">Remove</button></td></tr>'});
-  h+='</tbody></table></div><p class="note">To enter these on joban123\'s site, copy the list below (driver | track | vehicle | time).</p><textarea id="tlist" readonly rows="'+Math.min(8,TEMPS.length+1)+'" style="width:100%;font:14px/1.4 var(--body);padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)">'+esc(tempText())+'</textarea><p><button class="btn" id="tcopy">Copy list</button></p>';
+   '<label>Time<input id="ttime" placeholder="'+(ty==='r'?'2:19.99':'0:52.43')+'" autocomplete="off" style="width:110px"></label><button class="btn" id="tadd">Add time</button></div>';
+  var items=addedItems();
+  h+='<h2 class="sec">'+(SH?'Added times':'Your added times')+'</h2>';
+  if(!items.length)return h+'<p class="note">'+(SH?'Nobody has added a time yet.':'You have not added any times yet.')+'</p>';
+  h+='<div class="card scroll"><table><thead><tr><th>Driver</th><th>Type</th><th>Track</th><th>Vehicle</th><th class="num">Time</th><th class="num">Pos</th><th class="num hide-sm">Added</th>'+(SH?'':'<th></th>')+'</tr></thead><tbody>';
+  items.forEach(function(it){var x=it.x;
+    h+='<tr><td class="name" style="white-space:nowrap">'+(it.k==='ta'?who(x.ri):whoName(x.n))+'</td><td>'+esc(typeLabel(it))+'</td><td>'+esc(TN[x.t-1])+'</td><td class="veh">'+vic(x.v-1)+esc(VN[x.v-1])+'</td><td class="num time">'+fmt(x.cs)+TMPB+'</td><td class="num">'+(itemPos(it)||'')+'</td><td class="num hide-sm">'+dt(Math.round(x.a/1000))+'</td>'+(SH?'':'<td class="num"><button class="btn" data-tdel="'+x.id+'">Remove</button></td>')+'</tr>'});
+  h+='</tbody></table></div><p class="note">To enter these on joban123\'s site, copy the list below (driver | type | track | vehicle | time).</p><textarea id="tlist" readonly rows="'+Math.min(8,items.length+1)+'" style="width:100%;font:14px/1.4 var(--body);padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)">'+esc(tempText())+'</textarea><p><button class="btn" id="tcopy">Copy list</button></p>';
   return h;
 }
-function tempAdd(){
-  var g=function(i){return document.getElementById(i)},n=(g('tname').value||'').trim(),t=+g('ttrk').value,v=+g('tveh').value+1,cs=parseT(g('ttime').value);
-  var bad=function(m){tempMsg(m);render();window.scrollTo(0,document.body.scrollHeight)};
-  if(!n||n.length>40)return bad('Type the driver\'s name (up to 40 characters).');
-  if(!cs||cs<3000||cs>60000)return bad('That time does not look right. Use minutes:seconds.hundredths, for example 0:52.43.');
-  var cb=CB[t+'_'+v],rec=cb.length?cb[0][1]:0;
-  if(rec&&cs<rec*0.8)return bad('That is more than 20% faster than the current record ('+fmt(rec)+'). Please check the time.');
-  var low=n.toLowerCase(),ri=-1;R.forEach(function(x,i){if(x.toLowerCase()===low)ri=i});
-  if(ri>-1){n=R[ri];var cur=null;cb.forEach(function(r){if(r[0]===ri)cur=r});if(cur&&cur[1]<=cs)return bad(n+' already has '+fmt(cur[1])+' on that board, which is as fast or faster.')}
-  var a=loadTemps();a=a.filter(function(x){return !(String(x.n).toLowerCase()===low&&x.t===t&&x.v===v)});
-  a.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:n,t:t,v:v,cs:cs,a:Date.now()});
-  saveTemps(a);tempMsg('Added '+fmt(cs)+' for '+n+(ri<0?' (a driver not in the data yet)':'')+' on '+TN[t-1]+'.');location.reload();
+function finishAdd(ent,msg,old){
+  var go=function(m){tempMsg(m);location.reload()};
+  if(!SH)return go(msg+' It is saved in this browser only.');
+  shPost(ent).then(function(st){go(st==='ok'?msg:st==='rejected'?msg+' The shared list did not accept it, so it is saved in this browser only.':msg+' The shared list could not be reached, so it will be sent when it can be.')});
 }
-
+function tempAdd(){
+  var g=function(i){return document.getElementById(i)},n=(g('tname').value||'').trim(),t=+g('ttrk').value,v=+g('tveh').value+1,cs=parseT(g('ttime').value),ty=g('atype')?g('atype').value:'ta';
+  var bad=function(m){tempMsg(m);state.atn=n;render();window.scrollTo(0,0)};
+  if(!n||n.length>40)return bad('Type the driver\'s name (up to 40 characters).');
+  var low=n.toLowerCase(),ri=-1;R.forEach(function(x,i){if(x.toLowerCase()===low)ri=i});
+  if(ty==='r'){
+    var on=g('aon')?g('aon').value:'Y',pk=g('apk')?g('apk').value:'Y',yy=on==='Y'&&pk==='Y',key=on+pk+'_fast_'+t,d=core.race[key]||{rows:[]};
+    if(!cs||cs<3000||cs>360000)return bad('That time does not look right. Use minutes:seconds.hundredths, for example 2:19.99.');
+    var rec=d.rows.length?parseT(d.rows[0][4]):0;
+    if(rec&&cs<rec*0.8)return bad('That is more than 20% faster than the current best 3-lap time ('+fmt(rec)+'). Please check the time.');
+    d.rows.forEach(function(r){if(String(r[1]).toLowerCase()===low)n=r[1]});if(ri>-1)n=R[ri];
+    var cur=0;
+    if(yy){if(raceVeh){var rj=raceVeh.n.indexOf(n);(raceVeh.b[t+'_'+v]||[]).forEach(function(r){if(r[0]===rj)cur=r[1]})}}
+    else d.rows.forEach(function(r){if(String(r[1]).toLowerCase()===low)cur=parseT(r[4])});
+    if(cur&&cur<=cs)return bad(n+' already has '+fmt(cur)+' on that board, which is as fast or faster.');
+    var dupIds=[],a=loadRT().filter(function(x){var d=String(x.n).toLowerCase()===low&&x.t===t&&x.v===v&&x.on===on&&x.pk===pk;if(d)dupIds.push(x.id);return !d});
+    a.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:n,t:t,v:v,cs:cs,a:Date.now(),on:on,pk:pk});
+    saveRT(a);state.atn='';var ent=a[a.length-1];ent.k='r';finishAdd(ent,'Added '+fmt(cs)+' for '+n+' on '+TN[t-1]+' (3 laps).',dupIds);return;
+  }
+  if(!cs||cs<3000||cs>60000)return bad('That time does not look right. Use minutes:seconds.hundredths, for example 0:52.43.');
+  var cb=CB[t+'_'+v],rec2=cb.length?cb[0][1]:0;
+  if(rec2&&cs<rec2*0.8)return bad('That is more than 20% faster than the current record ('+fmt(rec2)+'). Please check the time.');
+  if(ri>-1){n=R[ri];var cur2=null;cb.forEach(function(r){if(r[0]===ri)cur2=r});if(cur2&&cur2[1]<=cs)return bad(n+' already has '+fmt(cur2[1])+' on that board, which is as fast or faster.')}
+  var dupIds2=[],a2=loadTemps();a2=a2.filter(function(x){var d=String(x.n).toLowerCase()===low&&x.t===t&&x.v===v;if(d)dupIds2.push(x.id);return !d});
+  a2.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:n,t:t,v:v,cs:cs,a:Date.now()});
+  saveTemps(a2);state.atn='';var ent2=a2[a2.length-1];ent2.k='ta';finishAdd(ent2,'Added '+fmt(cs)+' for '+n+(ri<0?' (a driver not in the data yet)':'')+' on '+TN[t-1]+'.',dupIds2);
+}
 function ghostRandom(){
   if(state.gr>-1){var mine=[];for(var t0=1;t0<=35;t0++)for(var v0=1;v0<=VN.length;v0++){var l0=CB[t0+'_'+v0];if(!l0)continue;for(var k0=0;k0<l0.length;k0++)if(l0[k0][0]===state.gr){mine.push([t0,v0,l0[k0][1]]);break}}
     if(mine.length){var m=mine[Math.floor(Math.random()*mine.length)];state.gt=m[0];state.gv=String(m[1]-1);state.gtime=fmt(m[2]);return}}
@@ -1239,6 +1359,10 @@ function fameChart(level){
   return {svg:lg+sv,first:first};
 }
 function fame(){
+  var bar='<div class="tabs" role="tablist"><button data-fmode="fame" aria-current="'+(state.fmode!=='timeline')+'">Records</button><button data-fmode="timeline" aria-current="'+(state.fmode==='timeline')+'">Timeline</button></div>';
+  return bar+(state.fmode==='timeline'?timeline():fameMain());
+}
+function fameMain(){
   if(!needHistory())return failed('his')?'<div class="card empty">Could not load history. Reload the page to try again.</div>':loadingBox('record history');
   var lvl=state.fl,kind=state.fk;
   var h='<div class="tools"><label>Records<select id="fl"><option value="class"'+(lvl==='class'?' selected':'')+'>Class records (each vehicle on each track)</option><option value="track"'+(lvl==='track'?' selected':'')+'>Overall track records (any vehicle)</option></select></label></div>';
@@ -1414,12 +1538,13 @@ function render(keepFocus){
   document.querySelectorAll('#nav button').forEach(function(b){b.setAttribute('aria-current',b.dataset.view===state.view?'page':'false')});
   var ae=document.activeElement,f=ae&&ae.tagName==='INPUT'&&ae.id?{id:ae.id,pos:ae.selectionStart}:null;
   document.getElementById('tip').hidden=true;
-  el.innerHTML=({overall:overall,tracks:tracks,areas:areas,vehicles:vehicles,racers:racers,compare:compare,countries:countries,tiers:tiers,hardcore:hardcore,races:races,ghost:ghost,timeline:timeline,fame:fame,games:games})[state.view]();
+  el.innerHTML=({overall:overall,tracks:tracks,areas:areas,vehicles:vehicles,racers:racers,compare:compare,countries:countries,tiers:tiers,hardcore:hardcore,races:races,ghost:ghost,addtime:addtime,timeline:timeline,fame:fame,games:games})[state.view]();
   if(keepFocus&&f){var n=document.getElementById(f.id);if(n){n.focus();try{n.setSelectionRange(f.pos,f.pos)}catch(e){}}}
   try{window.claude&&window.claude.hot&&window.claude.hot.snapshot(function(){return state})}catch(e){}
 }
-function go(v){state.view=v;if(v!=='racers'&&v!=='tracks')state.q='';location.hash=v;render();window.scrollTo(0,0)}
-function openRacer(i){state.racer=+i;state.aday=-1;state.q='';state.view='racers';state.hlim=100;location.hash='racers';render();window.scrollTo(0,0)}
+function hashView(v){if(v==='compare'){state.dmode='compare';return 'racers'}if(v==='timeline'){state.fmode='timeline';return 'fame'}return v}
+function go(v){if(v==='compare'||v==='timeline')v=hashView(v);else if(v==='racers')state.dmode='find';else if(v==='fame')state.fmode='fame';state.view=v;if(v!=='racers'&&v!=='tracks')state.q='';location.hash=v;render();window.scrollTo(0,0)}
+function openRacer(i){state.dmode='find';state.racer=+i;state.aday=-1;state.q='';state.view='racers';state.hlim=100;location.hash='racers';render();window.scrollTo(0,0)}
 function openTrack(t,v){state.track=+t;state.veh=v;state.q='';state.limit=100;state.view='tracks';location.hash='tracks';render();window.scrollTo(0,0)}
 
 function isSug(id){return id==='ca'||id==='cb'||id==='gr'||id==='tname'}
@@ -1462,6 +1587,7 @@ function wire(){
     else if(id==='avtr'){state.avtr=v}else if(id==='avch'){state.avch=v;state.alim=50}
     else if(id==='fl'){state.fl=v;state.fk2=15}else if(id==='fk'){state.fk=v;state.fk2=15}
     else if(id==='tll'){state.tll=v;state.tll2=50}else if(id==='tlp'){state.tlp=v;state.tll2=50}else if(id==='tlt'){state.tlt=v;state.tll2=50}
+    else if(id==='atype'||id==='aon'||id==='apk'){var tn0=document.getElementById('tname');state.atn=tn0?tn0.value:'';state[id==='atype'?'atype':id]=v}
     else if(id==='gm'){state.gm=v}
     else if(id==='gt'){state.gt=+v;if(state.gr>-1)state.gtime=ghostRacerTime()}
     else if(id==='gv'){state.gv=v;if(state.gr>-1)state.gtime=ghostRacerTime()}
@@ -1473,6 +1599,8 @@ function wire(){
     render()});
   el.addEventListener('click',function(e){
     var r=e.target.closest('[data-racer]');if(r){openRacer(r.dataset.racer);return}
+    var dm=e.target.closest('[data-dmode]');if(dm){state.dmode=dm.dataset.dmode;render();return}
+    var fm=e.target.closest('[data-fmode]');if(fm){state.fmode=fm.dataset.fmode;render();return}
     var vg=e.target.closest('[data-view-go]');if(vg){go(vg.dataset.viewGo);return}
     var gb=e.target.closest('[data-gb]');if(gb){var pq=gb.dataset.gb.split('_');state.gt=+pq[0];state.gv=String(+pq[1]-1);state.gtime=ghostRacerTime();render();window.scrollTo(0,0);return}
     var g=e.target.closest('[data-gtrack]');if(g){openTrack(g.dataset.gtrack,g.dataset.gveh);return}
@@ -1489,7 +1617,7 @@ function wire(){
     if(id==='gnext'){gNew(state.gtab);render();return}
     if(id==='gmreset'){GS[state.gtab]={ok:0,n:0,st:0};gNew(state.gtab);render();return}
     if(id==='chdis'){try{var sr=JSON.parse(localStorage.getItem(SNAPKEY)||'null');if(sr){sr.dismissed=changes&&changes.stamp||sr.cur.stamp;localStorage.setItem(SNAPKEY,JSON.stringify(sr))}}catch(e){}changes=null;render();return}
-    var td=e.target.closest('[data-tdel]');if(td){saveTemps(loadTemps().filter(function(x){return x.id!==td.dataset.tdel}));tempMsg('Removed.');location.reload();return}
+    var td=e.target.closest('[data-tdel]');if(td){saveTemps(loadTemps().filter(function(x){return x.id!==td.dataset.tdel}));saveRT(loadRT().filter(function(x){return x.id!==td.dataset.tdel}));tempMsg('Removed.');location.reload();return}
     if(id==='tadd'){tempAdd();return}
     if(id==='tcopy'){var ta=document.getElementById('tlist');if(ta){ta.select();try{navigator.clipboard.writeText(ta.value)}catch(e){try{document.execCommand('copy')}catch(e2){}}e.target.textContent='Copied'}return}
     if(id==='amore'){state.alim+=50;render();return}
@@ -1513,22 +1641,20 @@ function wire(){
     var n=e.target.closest&&e.target.closest('[data-tip]');if(!n){tip.hidden=true;return}tip.textContent=n.getAttribute('data-tip');tip.hidden=false;var w=tip.offsetWidth,x=Math.min(e.clientX+14,window.innerWidth-w-8);tip.style.left=Math.max(8,x)+'px';tip.style.top=(e.clientY+16+tip.offsetHeight>window.innerHeight?e.clientY-tip.offsetHeight-10:e.clientY+16)+'px'}
   el.addEventListener('mouseover',showTip);el.addEventListener('mousemove',showTip);el.addEventListener('mouseleave',function(){tip.hidden=true});el.addEventListener('click',showTip);
   window.addEventListener('scroll',function(){tip.hidden=true},{passive:true});
-  window.addEventListener('hashchange',function(){var v=location.hash.slice(1);if(views.indexOf(v)>-1&&v!==state.view){state.view=v;render()}});
+  window.addEventListener('hashchange',function(){var v=location.hash.slice(1);if(views.indexOf(v)>-1){v=hashView(v);if(v!==state.view){state.view=v}render()}});
 }
 
 function init(d,boards,saved){
-  try{var mt=d.meta||{},fd=function(x){return new Date(x).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})};
-    if(mt.collected)Array.prototype.forEach.call(document.querySelectorAll('#coll,.coll'),function(e){e.textContent=fd(mt.collected+'T00:00:00Z')})}catch(e){}
   core=d;B=boards;TN=core.tracks;VN=core.vehicles;R=core.names;CCM=core.countries;O=core.overallTA;TB=B.trackBoards;CB=B.classBoards;
-  applyTemps();
+  applyTemps();applyRaceInit();
   R.forEach(function(n,i){name2[n]=i});
   Object.keys(core.race).forEach(function(k){if(k.indexOf('YY_')!==0)return;core.race[k].rows.forEach(function(r){var n=r[1];LAPS[n]=1;if(name2[n]==null&&EXI[n]==null){EXI[n]=EXN.length;EXN.push(n)}})});
   for(var i=0;i<R.length;i++)best.push(null);
   for(var t=1;t<=35;t++){TB[t].forEach(function(r,k){var b=best[r[0]]||(best[r[0]]=[]);b[t]={pos:k+1,v:r[1],cs:r[2],ep:r[3]}});var w=TB[t][0][0];recordCount[w]=(recordCount[w]||0)+1}
   tempTotals();
   if(saved&&saved.view)for(var k in saved)if(k in state)state[k]=saved[k];
-  var v=location.hash.slice(1);if(views.indexOf(v)>-1)state.view=v;
-  checkChanges();wire();render();
+  var v=location.hash.slice(1);if(views.indexOf(v)>-1)state.view=hashView(v);
+  checkChanges();wire();render();sharedInit();
 }
 function boot(saved){
   Promise.all([j('core.json'),j('boards.json')]).then(function(a){init(a[0],a[1],saved)}).catch(function(e){el.innerHTML='<div class="card empty">Could not load the leaderboard data ('+esc(e.message)+'). Reload the page to try again.</div>'});

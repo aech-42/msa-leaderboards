@@ -1,0 +1,27 @@
+name: Keep the added-times database awake
+
+on:
+  schedule:
+    - cron: "41 5 * * *"         # once a day
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read one row so a free Supabase project does not pause
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request
+          c = json.load(open("docs/config.json"))
+          if not (c.get("url") and c.get("key")):
+              print("docs/config.json is empty, nothing to do")
+              raise SystemExit(0)
+          req = urllib.request.Request(c["url"].rstrip("/") + "/rest/v1/added_times?select=id&limit=1", headers={"apikey": c["key"]})
+          print("status", urllib.request.urlopen(req, timeout=30).status)
+          PY

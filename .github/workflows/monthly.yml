@@ -2,7 +2,7 @@ name: Update leaderboards
 
 on:
   schedule:
-    - cron: "17 4 * * 1"        # wakes up every Monday 04:17 UTC; MSA_FREQUENCY decides whether to do anything
+    - cron: "17 4 * * *"        # wakes up every day at 04:17 UTC; MSA_FREQUENCY decides whether to do anything
   workflow_dispatch:             # lets you press "Run workflow" by hand
     inputs:
       force:
@@ -29,18 +29,20 @@ jobs:
           FREQ: ${{ vars.MSA_FREQUENCY }}
           EVENT: ${{ github.event_name }}
         run: |
-          # Pressing "Run workflow" by hand always runs. Scheduled Mondays follow MSA_FREQUENCY:
-          #   weekly = every Monday, fortnightly = every second Monday, monthly = first Monday of the month
-          #   (the default if the variable is not set), manual = never on a schedule.
+          # Pressing "Run workflow" by hand always runs. Scheduled days follow MSA_FREQUENCY:
+          #   daily = every day, weekly = every Monday, fortnightly = every second Monday,
+          #   monthly = first Monday of the month (the default if the variable is not set),
+          #   manual = never on a schedule.
           go=false
           if [ "$EVENT" = "workflow_dispatch" ]; then go=true; else
-            week=$((10#$(date -u +%V))); day=$((10#$(date -u +%d)))
+            week=$((10#$(date -u +%V))); day=$((10#$(date -u +%d))); dow=$(date -u +%u)
             case "${FREQ:-monthly}" in
-              weekly) go=true ;;
-              fortnightly) [ $((week % 2)) -eq 0 ] && go=true ;;
-              monthly) [ "$day" -le 7 ] && go=true ;;
+              daily) go=true ;;
+              weekly) [ "$dow" -eq 1 ] && go=true ;;
+              fortnightly) [ "$dow" -eq 1 ] && [ $((week % 2)) -eq 0 ] && go=true ;;
+              monthly) [ "$dow" -eq 1 ] && [ "$day" -le 7 ] && go=true ;;
               manual) go=false ;;
-              *) echo "Unknown MSA_FREQUENCY '$FREQ'; using monthly."; [ "$day" -le 7 ] && go=true ;;
+              *) echo "Unknown MSA_FREQUENCY '$FREQ'; using monthly."; [ "$dow" -eq 1 ] && [ "$day" -le 7 ] && go=true ;;
             esac
           fi
           echo "Frequency: ${FREQ:-monthly}. Run today: $go"

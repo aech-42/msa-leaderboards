@@ -1310,9 +1310,22 @@ function itemPos(it){
   if(x.on==='Y'&&x.pk==='Y'){if(!raceVeh)return '';var ri=raceVeh.n.indexOf(x.n);(raceVeh.b[x.t+'_'+x.v]||[]).forEach(function(r,i){if(r[0]===ri)pos=i+1});return pos}
   var d=core.race[x.on+x.pk+'_fast_'+x.t];if(d)d.rows.forEach(function(r,i){if(String(r[1]).toLowerCase()===String(x.n).toLowerCase())pos=i+1});return pos;
 }
+function saveForm(){
+  var g=function(i){var e=document.getElementById(i);return e?e.value:null};
+  if(!document.getElementById('tname'))return;
+  var f={ty:g('atype')||'ta',on:g('aon'),pk:g('apk'),n:g('tname')||'',t:g('ttrk'),v:g('tveh'),tm:g('ttime')||''};
+  state.atype=f.ty;if(f.on)state.aon=f.on;if(f.pk)state.apk=f.pk;state.atn=f.n;state.att=f.t;state.atv=f.v;state.atm=f.tm;
+  try{sessionStorage.setItem('msa-addform',JSON.stringify(f))}catch(e){}
+}
+function loadForm(){
+  if(state._af)return;state._af=1;
+  try{var f=JSON.parse(sessionStorage.getItem('msa-addform')||'null');if(f){state.atype=f.ty;if(f.on)state.aon=f.on;if(f.pk)state.apk=f.pk;state.atn=f.n;state.att=f.t;state.atv=f.v;state.atm=f.tm}}catch(e){}
+}
+document.addEventListener('input',function(e){if(e.target&&/^(tname|ttime|ttrk|tveh|atype|aon|apk)$/.test(e.target.id))saveForm()},true);
+document.addEventListener('change',function(e){if(e.target&&/^(tname|ttime|ttrk|tveh|atype|aon|apk)$/.test(e.target.id))saveForm()},true);
 function addtime(){
-  needRaceAll();
-  var msg='';try{msg=sessionStorage.getItem('msa-temp-msg')||'';sessionStorage.removeItem('msa-temp-msg')}catch(e){}
+  needRaceAll();loadForm();
+  var msg='';try{var m0=sessionStorage.getItem('msa-temp-msg')||'';if(m0){sessionStorage.removeItem('msa-temp-msg');state.tmsgv=m0}msg=state.tmsgv||''}catch(e){}
   var ty=state.atype||'ta',gone=TEMPGONE+RGONE,nm=esc(state.atn||'');
   var h='<h2 class="sec" style="margin-top:0">Add a time</h2><p class="note" style="margin:0 0 12px">Add a time that is not on joban123\'s site yet, for time attack (any track and vehicle) or 3 laps. It shows on the leaderboards on this site for everyone, and waits in the list below, so you can enter it on his site later. The list below only shows the times you added in this browser (use Download all as CSV to keep a copy). When this site next updates from his: if he has a faster time, or the same time, for that driver on that board, his time is used and yours is cleared from the list. If he has nothing newer, yours stays as it is. </p>';
   if(gone)h+='<p class="note" style="margin:0 0 12px">'+gone+' added time'+(gone===1?' is':'s are')+' now on joban123\'s site, so '+(gone===1?'it was':'they were')+' cleared from the list.</p>';
@@ -1320,15 +1333,15 @@ function addtime(){
   h+='<div class="tools"><label>Type<select id="atype"><option value="ta"'+(ty==='ta'?' selected':'')+'>Time attack</option><option value="r"'+(ty==='r'?' selected':'')+'>3 laps</option></select></label>'+
    (ty==='r'?'<label>Mode<select id="aon"><option value="Y"'+(state.aon!=='N'?' selected':'')+'>Online</option><option value="N"'+(state.aon==='N'?' selected':'')+'>Offline</option></select></label><label>Perks<select id="apk"><option value="Y"'+(state.apk!=='N'?' selected':'')+'>With perks</option><option value="N"'+(state.apk==='N'?' selected':'')+'>Without perks</option></select></label>':'')+
    '<label class="grow">Driver<input id="tname" placeholder="Name" autocomplete="off" value="'+nm+'"></label>'+
-   '<label>Track<select id="ttrk">'+trackOpts(state.gt||1)+'</select></label><label>Vehicle<select id="tveh">'+opts(VN,state.gv==null?'0':state.gv)+'</select></label>'+
-   '<label>Time<input id="ttime" placeholder="'+(ty==='r'?'2:19.99':'0:52.43')+'" autocomplete="off" style="width:110px"></label><button class="btn" id="tadd">Add time</button></div>';
+   '<label>Track<select id="ttrk">'+trackOpts(state.att||state.gt||1)+'</select></label><label>Vehicle<select id="tveh">'+opts(VN,state.atv!=null?state.atv:(state.gv==null?'0':state.gv))+'</select></label>'+
+   '<label>Time<input id="ttime" placeholder="'+(ty==='r'?'2:19.99':'0:52.43')+'" autocomplete="off" style="width:110px" value="'+esc(state.atm||'')+'"></label><button class="btn" id="tadd">Add time</button></div>';
   var items=addedItems();
   h+='<h2 class="sec">'+'Your added times'+'</h2>';
   if(!items.length)return h+'<p class="note">'+'You have not added any times yet.'+'</p>';
   h+='<div class="card scroll"><table><thead><tr><th>Driver</th><th>Type</th><th>Track</th><th>Vehicle</th><th class="num">Time</th><th class="num">Pos</th><th class="num hide-sm">Added</th>'+'<th></th>'+'</tr></thead><tbody>';
   items.forEach(function(it){var x=it.x;
     h+='<tr><td class="name" style="white-space:nowrap">'+(it.k==='ta'?who(x.ri):whoName(x.n))+'</td><td>'+esc(typeLabel(it))+'</td><td>'+esc(TN[x.t-1])+'</td><td class="veh">'+vic(x.v-1)+esc(VN[x.v-1])+'</td><td class="num time">'+fmt(x.cs)+TMPB+'</td><td class="num">'+(itemPos(it)||'')+'</td><td class="num hide-sm">'+dt(Math.round(x.a/1000))+'</td>'+'<td class="num"><button class="btn" data-tdel="'+x.id+'">Remove</button></td>'+'</tr>'});
-  h+='</tbody></table></div><p class="note">To enter these on joban123\'s site, copy the list below (driver | type | track | vehicle | time).</p><textarea id="tlist" readonly rows="'+Math.min(8,items.length+1)+'" style="width:100%;font:14px/1.4 var(--body);padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)">'+esc(tempText())+'</textarea><p><button class="btn" id="tcopy">Copy list</button> <button class="btn" id="tdl">Download all as CSV</button></p><p class="note">'+'The CSV has every time you added that is still not on joban123\'s site.'+' Times that have since appeared on his site are left out.</p>';
+  h+='</tbody></table></div><p><button class="btn" id="tcopy">Copy list</button> <button class="btn" id="tdl">Download all as CSV</button></p><p class="note">'+'The CSV has every time you added that is still not on joban123\'s site.'+' Times that have since appeared on his site are left out.</p>';
   return h;
 }
 function finishAdd(ent,msg,old){
@@ -1339,7 +1352,7 @@ function finishAdd(ent,msg,old){
 }
 function tempAdd(){
   var g=function(i){return document.getElementById(i)},n=(g('tname').value||'').trim(),t=+g('ttrk').value,v=+g('tveh').value+1,cs=parseT(g('ttime').value),ty=g('atype')?g('atype').value:'ta';
-  var bad=function(m){tempMsg(m);state.atn=n;render();window.scrollTo(0,0)};
+  saveForm();state.tmsgv='';var bad=function(m){tempMsg(m);render();window.scrollTo(0,0)};
   if(!n||n.length>40)return bad('Type the driver\'s name (up to 40 characters).');
   var low=n.toLowerCase(),ri=-1;R.forEach(function(x,i){if(x.toLowerCase()===low)ri=i});
   if(ty==='r'){
@@ -1355,7 +1368,7 @@ function tempAdd(){
     if(cur&&cur<=cs&&!ownR)return bad(n+' already has '+fmt(cur)+' on that board, which is as fast or faster.');
     var dupIds=[],a=loadRT().filter(function(x){var d=String(x.n).toLowerCase()===low&&x.t===t&&x.v===v&&x.on===on&&x.pk===pk;if(d)dupIds.push(x.id);return !d});
     a.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:n,t:t,v:v,cs:cs,a:Date.now(),on:on,pk:pk});
-    saveRT(a);state.atn='';var ent=a[a.length-1];ent.k='r';finishAdd(ent,'Added '+fmt(cs)+' for '+n+' on '+TN[t-1]+' (3 laps).',dupIds);return;
+    saveRT(a);var ent=a[a.length-1];ent.k='r';finishAdd(ent,'Added '+fmt(cs)+' for '+n+' on '+TN[t-1]+' (3 laps).',dupIds);return;
   }
   if(!cs||cs<3000||cs>60000)return bad('That time does not look right. Use minutes:seconds.hundredths, for example 0:52.43.');
   var cb=CB[t+'_'+v],rec2=cb.length?cb[0][1]:0;
@@ -1363,7 +1376,7 @@ function tempAdd(){
   if(ri>-1){n=R[ri];var cur2=null;cb.forEach(function(r){if(r[0]===ri)cur2=r});var ownT=loadTemps().some(function(x){return String(x.n).toLowerCase()===low&&x.t===t&&x.v===v});if(cur2&&cur2[1]<=cs&&!ownT)return bad(n+' already has '+fmt(cur2[1])+' on that board, which is as fast or faster.')}
   var dupIds2=[],a2=loadTemps();a2=a2.filter(function(x){var d=String(x.n).toLowerCase()===low&&x.t===t&&x.v===v;if(d)dupIds2.push(x.id);return !d});
   a2.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:n,t:t,v:v,cs:cs,a:Date.now()});
-  saveTemps(a2);state.atn='';var ent2=a2[a2.length-1];ent2.k='ta';finishAdd(ent2,'Added '+fmt(cs)+' for '+n+(ri<0?' (a driver not in the data yet)':'')+' on '+TN[t-1]+'.',dupIds2);
+  saveTemps(a2);var ent2=a2[a2.length-1];ent2.k='ta';finishAdd(ent2,'Added '+fmt(cs)+' for '+n+(ri<0?' (a driver not in the data yet)':'')+' on '+TN[t-1]+'.',dupIds2);
 }
 function ghostRandom(){
   if(state.gr>-1){var mine=[];for(var t0=1;t0<=35;t0++)for(var v0=1;v0<=VN.length;v0++){var l0=CB[t0+'_'+v0];if(!l0)continue;for(var k0=0;k0<l0.length;k0++)if(l0[k0][0]===state.gr){mine.push([t0,v0,l0[k0][1]]);break}}
@@ -1734,7 +1747,7 @@ function wire(){
       var cl=window.claude&&window.claude.use?window.claude.use('downloads'):null;
       if(cl&&cl.then){cl.then(function(d){if(!d){viaLink();return}d.save({filename:'added-times.csv',data:'\ufeff'+csv}).then(function(){bt.textContent='Saved'}).catch(function(er){bt.textContent=er&&er.code==='declined'?'Cancelled':'Download blocked: use Copy list'})}).catch(viaLink)}else viaLink();
       return}
-    if(id==='tcopy'){var ta=document.getElementById('tlist');if(ta){ta.select();try{navigator.clipboard.writeText(ta.value)}catch(e){try{document.execCommand('copy')}catch(e2){}}e.target.textContent='Copied'}return}
+    if(id==='tcopy'){var tv=tempText(),fb=function(){try{var ta=document.createElement('textarea');ta.value=tv;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove()}catch(e2){}};try{navigator.clipboard.writeText(tv).catch(fb)}catch(e){fb()}e.target.textContent='Copied';return}
     if(id==='amore'){state.alim+=50;render();return}
     if(id==='fmore'){state.fk2+=15;render();return}
     if(id==='tlmore'){state.tll2+=50;render();return}

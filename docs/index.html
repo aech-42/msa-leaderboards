@@ -128,7 +128,7 @@ footer{border-top:1px solid var(--line);padding:18px 0 40px;color:var(--muted);f
 footer p{margin:0 0 6px;max-width:75ch}
 footer a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 footer a:hover{color:var(--accent)}
-@media (max-width:640px){td.name,td .name{overflow-wrap:normal;word-break:normal}[data-racer],.wh,.cc{white-space:nowrap}table{font-size:14px}td,th{padding:8px 4px!important}td.veh{white-space:normal;line-height:1.15;width:1%}th{font-size:10.5px;letter-spacing:.02em}td.pos{width:auto;padding-left:10px!important}th:first-child,td:first-child{padding-left:8px!important}.cc{font-size:10px;padding:1px 4px;margin-left:4px}td.veh{font-size:13px}.hide-sm{display:none}td,th{padding:8px 8px}.tools select,.tools input{min-width:0;width:100%}.tools label{flex:1 1 100%}.vs{grid-template-columns:1fr}}
+@media (max-width:640px){td.name,td .name{overflow-wrap:normal;word-break:normal}[data-racer],.wh,.cc{white-space:nowrap}table{font-size:14px}td,th{padding:8px 4px!important}td.veh{white-space:normal;line-height:1.15;width:1%}th{font-size:10.5px;letter-spacing:.02em}td.pos{width:auto;padding-left:10px!important}th:first-child,td:first-child{padding-left:8px!important}.cc{font-size:10px;padding:1px 4px;margin-left:4px}td.veh{font-size:13px}td.veh{position:relative;padding:8px 2px 8px 31px!important;vertical-align:middle;width:1%;font-size:12px}td.veh img.vic{position:absolute;left:3px;top:50%;transform:translateY(-50%);width:25px;height:auto;max-height:22px;object-fit:contain;margin:0}.hide-sm{display:none}td,th{padding:8px 8px}.tools select,.tools input{min-width:0;width:100%}.tools label{flex:1 1 100%}.vs{grid-template-columns:1fr}}
 
 .chart{display:block;width:100%;height:auto}
 .chart .gl{stroke:var(--line);stroke-width:1}.chart .gl.v{stroke-dasharray:2 4}
@@ -344,6 +344,7 @@ td.veh img.vic{height:22px}
 @media(max-width:1090px){.top::after{display:none}}
 .top>.wrap,.top>.stripe{position:relative;z-index:1}
 @media(min-width:761px){.top .head .sub,.top nav button,.top nav a.navlink{text-shadow:0 0 3px var(--surface),0 0 7px var(--surface),0 0 12px var(--surface)}}
+@media(max-width:760px){.top .head{position:relative}.top .head h1{padding-right:calc(min(30vw,120px) + 10px)}.top .head::after{content:"";position:absolute;right:0;top:50%;width:min(30vw,120px);aspect-ratio:308/292;transform:translateY(-50%);background:var(--ink);pointer-events:none;-webkit-mask:url(brand.png) center/contain no-repeat;mask:url(brand.png) center/contain no-repeat}}
 @media(max-width:760px){.top::before,.top::after,.top .mid,.top .tone,.top .car{display:none}}
 </style>
 
@@ -354,7 +355,6 @@ td.veh img.vic{height:22px}
   <div class="wrap">
     <div class="head">
       <h1>MotorStorm <span>Apocalypse</span> leaderboards</h1>
-      <p class="sub">Times and rankings come from <a href="https://banzhaf.chickenkiller.com/index.php" target="_blank" rel="noopener noreferrer">joban123's MotorStorm Apocalypse site</a>, collected on <span id="coll">23 Dec 2026</span></p>
     </div>
     <nav id="nav" aria-label="Views">
       <button data-view="overall">Overall</button>
@@ -380,7 +380,7 @@ td.veh img.vic{height:22px}
 
 <footer>
   <div class="wrap">
-    <p>Times and rankings come from <a href="https://banzhaf.chickenkiller.com/index.php" target="_blank" rel="noopener noreferrer">joban123's MotorStorm Apocalypse site</a>, collected on 23 Dec 2026. This is an independent re-layout of that data and is not run by the original author.</p>
+    <p>Times and rankings come from <a href="https://banzhaf.chickenkiller.com/index.php" target="_blank" rel="noopener noreferrer">joban123's MotorStorm Apocalypse site</a>, collected on <span id="coll">23 Dec 2026</span>. This is an independent re-layout of that data and is not run by the original author.</p>
     <p>Every result on the original time trial boards is included: all drivers on every track and every vehicle class, each driver's results and full history, plus country, hardcore and race boards. Compare is built here from the drivers' own times.</p>
   </div>
   <div class="heroes" aria-hidden="true"></div>
@@ -1489,6 +1489,7 @@ function diffSnap(a,b){ // what is new in b compared with a
   return d;
 }
 function checkChanges(){
+  try{var cl=core.meta&&core.meta.collected,ce=cl&&Date.parse(cl),cs=document.getElementById('coll');if(cs&&ce)cs.textContent=dt(ce/1000)}catch(e){}
   var stamp=(core.meta&&(core.meta.sourceLastChange||core.meta.collected))||'',snap=takeSnapshot(),st=null,now=Date.now();
   try{st=JSON.parse(localStorage.getItem(SNAPKEY)||'null')}catch(e){st=null}
   var rec;

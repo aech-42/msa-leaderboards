@@ -161,7 +161,7 @@ table.hm tbody tr:hover{background:none}
 .dtl summary{cursor:pointer;font-weight:600}
 .dtl .scroll{margin-top:8px}
 .tier{padding:6px 12px;margin:0 0 6px}
-.trow{display:flex;gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.trow{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:2px solid color-mix(in srgb,var(--ink) 38%,var(--line))}
 .trow:first-child{border-top:0}
 .tl{flex:none;width:54px;height:54px;border-radius:8px;display:grid;place-items:center;font:700 32px/1 var(--display)}
 .tv{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
@@ -1327,7 +1327,7 @@ function addtime(){
   needRaceAll();loadForm();
   var msg='';try{var m0=sessionStorage.getItem('msa-temp-msg')||'';if(m0){sessionStorage.removeItem('msa-temp-msg');state.tmsgv=m0}msg=state.tmsgv||''}catch(e){}
   var ty=state.atype||'ta',gone=TEMPGONE+RGONE,nm=esc(state.atn||'');
-  var h='<h2 class="sec" style="margin-top:0">Add a time</h2><p class="note" style="margin:0 0 12px">Add a time that is not on joban123\'s site yet, for time attack (any track and vehicle) or 3 laps. It shows on the leaderboards on this site for everyone, and waits in the list below, so you can enter it on his site later. The list below only shows the times you added in this browser (use Download all as CSV to keep a copy). When this site next updates from his: if he has a faster time, or the same time, for that driver on that board, his time is used and yours is cleared from the list. If he has nothing newer, yours stays as it is. </p>';
+  var h='<h2 class="sec" style="margin-top:0">Add a time</h2><p class="note" style="margin:0 0 12px">Add a time that is not on joban123\'s site, for time attack (any track and vehicle) or 3 laps. It shows on the leaderboards on this site for everyone, and waits in the list below, so you can enter it on his site later if you wish. The list below shows the times you added in this browser (use Download all as CSV to keep a copy). When this site next updates from his: if he has a faster time, or the same time, for that driver on that board, his time is used and yours is cleared from the list. If he has nothing newer, yours stays as it is. </p>';
   if(gone)h+='<p class="note" style="margin:0 0 12px">'+gone+' added time'+(gone===1?' is':'s are')+' now on joban123\'s site, so '+(gone===1?'it was':'they were')+' cleared from the list.</p>';
   if(msg)h+='<p class="note tmsg" style="margin:0 0 12px">'+esc(msg)+'</p>';
   h+='<div class="tools"><label>Type<select id="atype"><option value="ta"'+(ty==='ta'?' selected':'')+'>Time attack</option><option value="r"'+(ty==='r'?' selected':'')+'>3 laps</option></select></label>'+

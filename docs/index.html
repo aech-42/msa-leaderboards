@@ -1137,7 +1137,7 @@ function ghostClose(){
 }
 function ghost(){return ghostMain()+ghostClose()}
 /* ---------- times added on this site (not yet on joban123's) ---------- */
-var TEMPKEY='msa-temp-v1',TEMPS=[],TEMPK={},TEMPO={},TEMPGONE=0,TMPB=' <span class="tmpb" data-tip="Not on joban123\'s site yet" aria-label="Not on joban123\'s site yet"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.5V8l2.4 1.6"/></svg></span>';
+var TEMPKEY='msa-temp-v1',TEMPS=[],TEMPK={},TEMPO={},TEMPGONE=0,TMPB='';
 function loadTemps(){try{var a=JSON.parse(localStorage.getItem(TEMPKEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 function saveTemps(a){try{localStorage.setItem(TEMPKEY,JSON.stringify(a))}catch(e){}}
 function applyTemps(){
@@ -1223,6 +1223,9 @@ var SH=false,SHCFG=null,SHFIRST=true,SHBAR=false;
 function lsGet(k){try{var a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 function lsSet(k,a){try{localStorage.setItem(k,JSON.stringify(a))}catch(e){}}
 function markPruned(id){if(!id)return;var a=lsGet('msa-pruned-v1');if(a.indexOf(id)<0){a.push(id);lsSet('msa-pruned-v1',a)}}
+function mineGet(){return lsGet('msa-mine-v1')}
+function mineAdd(id){var a=mineGet();if(a.indexOf(id)<0){a.push(id);lsSet('msa-mine-v1',a)}}
+function mineInit(){try{if(localStorage.getItem('msa-mine-v1')!==null)return}catch(e){return}var a=loadTemps().concat(loadRT()).map(function(x){return x.id});lsSet('msa-mine-v1',a)}
 function newId(){try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}}
 function shReq(path,opt){opt=opt||{};var h={apikey:SHCFG.key,'Content-Type':'application/json'};if(/^eyJ/.test(SHCFG.key))h.Authorization='Bearer '+SHCFG.key;for(var k in opt.headers)h[k]=opt.headers[k];
   return fetch(SHCFG.url.replace(/\/+$/,'')+'/rest/v1/'+path,{method:opt.method||'GET',headers:h,body:opt.body})}
@@ -1231,13 +1234,15 @@ function shValid(x){return x&&x.id&&x.n&&x.n.length<=40&&x.t>=1&&x.t<=35&&x.v>=1
 function shFetch(){return shReq('added_times?select=*&order=created_at.asc&limit=5000').then(function(r){if(!r.ok)throw new Error('fetch');return r.json()}).then(function(rows){return rows.map(shEntry).filter(shValid)})}
 /* resolves 'ok', 'rejected' (the server refused it) or 'down' (could not reach it) */
 function shPost(x){var b={id:x.id,kind:x.k==='r'?'r':'ta',name:x.n,track:x.t,vehicle:x.v,cs:x.cs};if(x.k==='r'){b.online=x.on;b.perks=x.pk}
-  return shReq('added_times',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(b)}).then(function(r){return r.ok||r.status===409?'ok':(r.status>=400&&r.status<500?'rejected':'down')}).catch(function(){return 'down'})}
+  return shReq('added_times',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(b)}).then(function(r){if(r.ok||r.status===409){postedAdd(x.id);return 'ok'}return (r.status>=400&&r.status<500?'rejected':'down')}).catch(function(){return 'down'})}
+function postedGet(){return lsGet('msa-posted-v1')}
+function postedAdd(id){var a=postedGet();if(a.indexOf(id)<0){a.push(id);lsSet('msa-posted-v1',a)}}
 function shSig(a){return a.map(function(x){return x.id}).sort().join(',')}
 function shSync(docs){
   var pruned=lsGet('msa-pruned-v1'),inDb={};
-  docs.forEach(function(x){inDb[x.id]=1});
+  docs.forEach(function(x){inDb[x.id]=1;postedAdd(x.id)});var posted=postedGet();
   var cache=loadTemps().map(function(x){x.k='ta';return x}).concat(loadRT().map(function(x){x.k='r';return x})),pending=[];
-  cache.forEach(function(x){if(!inDb[x.id]&&pruned.indexOf(x.id)<0)pending.push(x)});
+  var gone={};cache.forEach(function(x){if(inDb[x.id]||pruned.indexOf(x.id)>=0)return;if(posted.indexOf(x.id)>=0)gone[x.id]=1;else pending.push(x)});
   pending.forEach(function(x){shPost(x).then(function(st){if(st==='rejected'){markPruned(x.id);saveTemps(loadTemps().filter(function(y){return y.id!==x.id}));saveRT(loadRT().filter(function(y){return y.id!==x.id}))}})});
   var want=docs.filter(function(x){return pruned.indexOf(x.id)<0}).concat(pending);
   if(shSig(want)===shSig(cache))return;
@@ -1255,6 +1260,7 @@ function shBar(){
 }
 function shRun(){shFetch().then(function(docs){shSync(docs);SHFIRST=false;if(state.view==='addtime')render(true)}).catch(function(){})}
 function sharedInit(){
+  mineInit();
   fetch('config.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(c){
     if(!c||!c.url||!c.key||!/^https:\/\//.test(c.url))return;
     SHCFG=c;SH=true;if(state.view==='addtime')render(true);shRun();setInterval(function(){if(!document.hidden)shRun()},120000);
@@ -1263,6 +1269,7 @@ function sharedInit(){
 function tempMsg(m){try{sessionStorage.setItem('msa-temp-msg',m||'')}catch(e){}}
 function addedItems(){
   var a=TEMPS.map(function(x){return {k:'ta',x:x,n:R[x.ri]}}).concat(RTEMPS.map(function(x){return {k:'r',x:x,n:x.n}}));
+  var mine=mineGet();a=a.filter(function(it){return mine.indexOf(it.x.id)>-1});
   a.sort(function(p,q){return q.x.a-p.x.a});return a;
 }
 function typeLabel(it){var x=it.x;return it.k==='ta'?'Time attack':'3 laps · '+(x.on==='Y'?'Online':'Offline')+' · '+(x.pk==='Y'?'With perks':'Without perks')}
@@ -1283,24 +1290,25 @@ function addtime(){
   needRaceAll();
   var msg='';try{msg=sessionStorage.getItem('msa-temp-msg')||'';sessionStorage.removeItem('msa-temp-msg')}catch(e){}
   var ty=state.atype||'ta',gone=TEMPGONE+RGONE,nm=esc(state.atn||'');
-  var h='<h2 class="sec" style="margin-top:0">Add a time</h2><p class="note" style="margin:0 0 12px">Add a time that is not on joban123\'s site yet, for time attack (any track and vehicle) or 3 laps. It shows on the leaderboards on this site with a small clock icon'+TMPB+' (hover it to see why) and waits in the list below, so you can enter it on his site later. When this site next updates from his: if he has a faster time, or the same time, for that driver on that board, his time is used and yours is cleared from the list. If he has nothing newer, yours stays as it is. '+(SH?'Added times are shared with everyone who uses this site. Nobody can remove one here; only the site owner can.':'')+'</p>';
+  var h='<h2 class="sec" style="margin-top:0">Add a time</h2><p class="note" style="margin:0 0 12px">Add a time that is not on joban123\'s site yet, for time attack (any track and vehicle) or 3 laps. It shows on the leaderboards on this site for everyone, and waits in the list below, so you can enter it on his site later. The list below only shows the times you added in this browser (use Download all as CSV to keep a copy). When this site next updates from his: if he has a faster time, or the same time, for that driver on that board, his time is used and yours is cleared from the list. If he has nothing newer, yours stays as it is. </p>';
   if(gone)h+='<p class="note" style="margin:0 0 12px">'+gone+' added time'+(gone===1?' is':'s are')+' now on joban123\'s site, so '+(gone===1?'it was':'they were')+' cleared from the list.</p>';
   if(msg)h+='<p class="note tmsg" style="margin:0 0 12px">'+esc(msg)+'</p>';
   h+='<div class="tools"><label>Type<select id="atype"><option value="ta"'+(ty==='ta'?' selected':'')+'>Time attack</option><option value="r"'+(ty==='r'?' selected':'')+'>3 laps</option></select></label>'+
    (ty==='r'?'<label>Mode<select id="aon"><option value="Y"'+(state.aon!=='N'?' selected':'')+'>Online</option><option value="N"'+(state.aon==='N'?' selected':'')+'>Offline</option></select></label><label>Perks<select id="apk"><option value="Y"'+(state.apk!=='N'?' selected':'')+'>With perks</option><option value="N"'+(state.apk==='N'?' selected':'')+'>Without perks</option></select></label>':'')+
-   '<label class="grow">Driver<input id="tname" placeholder="Name exactly as on joban123\'s site" autocomplete="off" value="'+nm+'"></label>'+
+   '<label class="grow">Driver<input id="tname" placeholder="Name" autocomplete="off" value="'+nm+'"></label>'+
    '<label>Track<select id="ttrk">'+trackOpts(state.gt||1)+'</select></label><label>Vehicle<select id="tveh">'+opts(VN,state.gv==null?'0':state.gv)+'</select></label>'+
    '<label>Time<input id="ttime" placeholder="'+(ty==='r'?'2:19.99':'0:52.43')+'" autocomplete="off" style="width:110px"></label><button class="btn" id="tadd">Add time</button></div>';
   var items=addedItems();
-  h+='<h2 class="sec">'+(SH?'Added times':'Your added times')+'</h2>';
-  if(!items.length)return h+'<p class="note">'+(SH?'Nobody has added a time yet.':'You have not added any times yet.')+'</p>';
-  h+='<div class="card scroll"><table><thead><tr><th>Driver</th><th>Type</th><th>Track</th><th>Vehicle</th><th class="num">Time</th><th class="num">Pos</th><th class="num hide-sm">Added</th>'+(SH?'':'<th></th>')+'</tr></thead><tbody>';
+  h+='<h2 class="sec">'+'Your added times'+'</h2>';
+  if(!items.length)return h+'<p class="note">'+'You have not added any times yet.'+'</p>';
+  h+='<div class="card scroll"><table><thead><tr><th>Driver</th><th>Type</th><th>Track</th><th>Vehicle</th><th class="num">Time</th><th class="num">Pos</th><th class="num hide-sm">Added</th>'+'<th></th>'+'</tr></thead><tbody>';
   items.forEach(function(it){var x=it.x;
-    h+='<tr><td class="name" style="white-space:nowrap">'+(it.k==='ta'?who(x.ri):whoName(x.n))+'</td><td>'+esc(typeLabel(it))+'</td><td>'+esc(TN[x.t-1])+'</td><td class="veh">'+vic(x.v-1)+esc(VN[x.v-1])+'</td><td class="num time">'+fmt(x.cs)+TMPB+'</td><td class="num">'+(itemPos(it)||'')+'</td><td class="num hide-sm">'+dt(Math.round(x.a/1000))+'</td>'+(SH?'':'<td class="num"><button class="btn" data-tdel="'+x.id+'">Remove</button></td>')+'</tr>'});
-  h+='</tbody></table></div><p class="note">To enter these on joban123\'s site, copy the list below (driver | type | track | vehicle | time).</p><textarea id="tlist" readonly rows="'+Math.min(8,items.length+1)+'" style="width:100%;font:14px/1.4 var(--body);padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)">'+esc(tempText())+'</textarea><p><button class="btn" id="tcopy">Copy list</button> <button class="btn" id="tdl">Download all as CSV</button></p><p class="note">'+(SH?'The CSV has every time anyone has added that is still not on joban123\'s site, so nothing is lost if a browser is reset.':'The CSV has every time added in this browser that is still not on joban123\'s site.')+' Times that have since appeared on his site are left out.</p>';
+    h+='<tr><td class="name" style="white-space:nowrap">'+(it.k==='ta'?who(x.ri):whoName(x.n))+'</td><td>'+esc(typeLabel(it))+'</td><td>'+esc(TN[x.t-1])+'</td><td class="veh">'+vic(x.v-1)+esc(VN[x.v-1])+'</td><td class="num time">'+fmt(x.cs)+TMPB+'</td><td class="num">'+(itemPos(it)||'')+'</td><td class="num hide-sm">'+dt(Math.round(x.a/1000))+'</td>'+'<td class="num"><button class="btn" data-tdel="'+x.id+'">Remove</button></td>'+'</tr>'});
+  h+='</tbody></table></div><p class="note">To enter these on joban123\'s site, copy the list below (driver | type | track | vehicle | time).</p><textarea id="tlist" readonly rows="'+Math.min(8,items.length+1)+'" style="width:100%;font:14px/1.4 var(--body);padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)">'+esc(tempText())+'</textarea><p><button class="btn" id="tcopy">Copy list</button> <button class="btn" id="tdl">Download all as CSV</button></p><p class="note">'+'The CSV has every time you added that is still not on joban123\'s site.'+' Times that have since appeared on his site are left out.</p>';
   return h;
 }
 function finishAdd(ent,msg,old){
+  mineAdd(ent.id);
   var go=function(m){tempMsg(m);location.reload()};
   if(!SH)return go(msg+' It is saved in this browser only.');
   shPost(ent).then(function(st){go(st==='ok'?msg:st==='rejected'?msg+' The shared list did not accept it, so it is saved in this browser only.':msg+' The shared list could not be reached, so it will be sent when it can be.')});
@@ -1693,7 +1701,7 @@ function wire(){
     if(id==='gnext'){gNew(state.gtab);render();return}
     if(id==='gmreset'){GS[state.gtab]={ok:0,n:0,st:0};gNew(state.gtab);render();return}
     if(id==='chdis'){try{var sr=JSON.parse(localStorage.getItem(SNAPKEY)||'null');if(sr){sr.dismissed=changes&&changes.stamp||sr.cur.stamp;localStorage.setItem(SNAPKEY,JSON.stringify(sr))}}catch(e){}changes=null;render();return}
-    var td=e.target.closest('[data-tdel]');if(td){saveTemps(loadTemps().filter(function(x){return x.id!==td.dataset.tdel}));saveRT(loadRT().filter(function(x){return x.id!==td.dataset.tdel}));tempMsg('Removed.');location.reload();return}
+    var td=e.target.closest('[data-tdel]');if(td){markPruned(td.dataset.tdel);saveTemps(loadTemps().filter(function(x){return x.id!==td.dataset.tdel}));saveRT(loadRT().filter(function(x){return x.id!==td.dataset.tdel}));tempMsg('Removed.');location.reload();return}
     if(id==='tadd'){tempAdd();return}
     if(id==='tdl'){var bt=e.target,csv=tempCSV();
       var viaLink=function(){try{var bl=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='added-times.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);bt.textContent='Downloaded'}catch(er){bt.textContent='Download blocked: use Copy list'}};

@@ -513,8 +513,32 @@ function ensure(key,url,cb){
   if(!loading[key]){loading[key]='going';j(url).then(function(d){cb(d);loading[key]='done';render()}).catch(function(e){loading[key]='failed:'+e.message;render()})}
   return false;
 }
-function needResults(){return ensure('res','results.json',function(d){results=d;resBy={};d.forEach(function(r){(resBy[r[0]]=resBy[r[0]]||[]).push(r)})})}
-function needHistory(){return ensure('his','history.json',function(d){history=d;histBy={};d.forEach(function(r){(histBy[r[0]]=histBy[r[0]]||[]).push(r)})})}
+function mergeTempResults(d){
+  var combos={};
+  TEMPS.forEach(function(x){
+    var t0=x.t-1,v0=x.v-1,list=(resBy[x.ri]=resBy[x.ri]||[]),ex=-1;
+    list.forEach(function(r,k){if(r[2]===t0&&r[1]===v0)ex=k});
+    var row=[x.ri,v0,t0,0,x.cs,0,Math.round(x.a/1000)];
+    if(ex>-1)list[ex]=row;else list.push(row);
+    combos[x.t+'_'+x.v]=1;
+  });
+  Object.keys(combos).forEach(function(k){
+    var cb=CB[k];if(!cb||!cb.length)return;
+    var pos={},bc=cb[0][1],pr=k.split('_'),t0=+pr[0]-1,v0=+pr[1]-1;
+    cb.forEach(function(r,n){pos[r[0]]=n+1});
+    d.forEach(function(r){if(r[2]===t0&&r[1]===v0){if(pos[r[0]])r[3]=pos[r[0]];r[5]=bc}});
+    TEMPS.forEach(function(x){if(x.t===t0+1&&x.v===v0+1)(resBy[x.ri]||[]).forEach(function(r){if(r[2]===t0&&r[1]===v0){r[3]=pos[x.ri]||r[3];r[5]=bc}})});
+  });
+}
+function mergeTempHistory(){
+  TEMPS.forEach(function(x){
+    var t0=x.t-1,v0=x.v-1,list=(histBy[x.ri]=histBy[x.ri]||[]),prev=null;
+    list.forEach(function(r){if(r[1]===t0&&r[2]===v0&&(prev==null||r[3]<prev))prev=r[3]});
+    list.push([x.ri,t0,v0,x.cs,prev==null?null:x.cs-prev,Math.round(x.a/1000)]);
+  });
+}
+function needResults(){return ensure('res','results.json',function(d){results=d;resBy={};d.forEach(function(r){(resBy[r[0]]=resBy[r[0]]||[]).push(r)});mergeTempResults(d)})}
+function needHistory(){return ensure('his','history.json',function(d){history=d;histBy={};d.forEach(function(r){(histBy[r[0]]=histBy[r[0]]||[]).push(r)});mergeTempHistory()})}
 function needRaceAll(){return ensure('rall','race_vehicle.json',function(d){raceVeh=d;applyRaceVeh()})}
 function needWorld(){return ensure('world','world.json',function(d){world=d})}
 function needHc(){return ensure('hcp','hardcore_players.json',function(d){hcp=d;hcBy={};d.forEach(function(r){(hcBy[r[0]]=hcBy[r[0]]||[]).push(r)})})}
@@ -1243,7 +1267,7 @@ function shSync(docs){
   docs.forEach(function(x){inDb[x.id]=1;postedAdd(x.id)});var posted=postedGet();
   var cache=loadTemps().map(function(x){x.k='ta';return x}).concat(loadRT().map(function(x){x.k='r';return x})),pending=[];
   var gone={};cache.forEach(function(x){if(inDb[x.id]||pruned.indexOf(x.id)>=0)return;if(posted.indexOf(x.id)>=0)gone[x.id]=1;else pending.push(x)});
-  pending.forEach(function(x){shPost(x).then(function(st){if(st==='rejected'){markPruned(x.id);saveTemps(loadTemps().filter(function(y){return y.id!==x.id}));saveRT(loadRT().filter(function(y){return y.id!==x.id}))}})});
+  /* no automatic re-sending: a time is sent once, when it is added */
   var want=docs.filter(function(x){return pruned.indexOf(x.id)<0}).concat(pending);
   if(shSig(want)===shSig(cache))return;
   saveTemps(want.filter(function(x){return x.k!=='r'}).map(function(x){var o={};for(var k in x)if(k!=='k')o[k]=x[k];return o}));
@@ -1327,7 +1351,8 @@ function tempAdd(){
     var cur=0;
     if(yy){if(raceVeh){var rj=raceVeh.n.indexOf(n);(raceVeh.b[t+'_'+v]||[]).forEach(function(r){if(r[0]===rj)cur=r[1]})}}
     else d.rows.forEach(function(r){if(String(r[1]).toLowerCase()===low)cur=parseT(r[4])});
-    if(cur&&cur<=cs)return bad(n+' already has '+fmt(cur)+' on that board, which is as fast or faster.');
+    var ownR=loadRT().some(function(x){return String(x.n).toLowerCase()===low&&x.t===t&&x.v===v&&x.on===on&&x.pk===pk});
+    if(cur&&cur<=cs&&!ownR)return bad(n+' already has '+fmt(cur)+' on that board, which is as fast or faster.');
     var dupIds=[],a=loadRT().filter(function(x){var d=String(x.n).toLowerCase()===low&&x.t===t&&x.v===v&&x.on===on&&x.pk===pk;if(d)dupIds.push(x.id);return !d});
     a.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:n,t:t,v:v,cs:cs,a:Date.now(),on:on,pk:pk});
     saveRT(a);state.atn='';var ent=a[a.length-1];ent.k='r';finishAdd(ent,'Added '+fmt(cs)+' for '+n+' on '+TN[t-1]+' (3 laps).',dupIds);return;
@@ -1335,7 +1360,7 @@ function tempAdd(){
   if(!cs||cs<3000||cs>60000)return bad('That time does not look right. Use minutes:seconds.hundredths, for example 0:52.43.');
   var cb=CB[t+'_'+v],rec2=cb.length?cb[0][1]:0;
   if(rec2&&cs<rec2*0.8)return bad('That is more than 20% faster than the current record ('+fmt(rec2)+'). Please check the time.');
-  if(ri>-1){n=R[ri];var cur2=null;cb.forEach(function(r){if(r[0]===ri)cur2=r});if(cur2&&cur2[1]<=cs)return bad(n+' already has '+fmt(cur2[1])+' on that board, which is as fast or faster.')}
+  if(ri>-1){n=R[ri];var cur2=null;cb.forEach(function(r){if(r[0]===ri)cur2=r});var ownT=loadTemps().some(function(x){return String(x.n).toLowerCase()===low&&x.t===t&&x.v===v});if(cur2&&cur2[1]<=cs&&!ownT)return bad(n+' already has '+fmt(cur2[1])+' on that board, which is as fast or faster.')}
   var dupIds2=[],a2=loadTemps();a2=a2.filter(function(x){var d=String(x.n).toLowerCase()===low&&x.t===t&&x.v===v;if(d)dupIds2.push(x.id);return !d});
   a2.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:n,t:t,v:v,cs:cs,a:Date.now()});
   saveTemps(a2);state.atn='';var ent2=a2[a2.length-1];ent2.k='ta';finishAdd(ent2,'Added '+fmt(cs)+' for '+n+(ri<0?' (a driver not in the data yet)':'')+' on '+TN[t-1]+'.',dupIds2);

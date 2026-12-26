@@ -49,7 +49,7 @@ jobs:
           echo "Frequency: ${FREQ:-monthly}. Run today: $go"
           echo "go=$go" >> "$GITHUB_OUTPUT"
       - if: steps.decide.outputs.go == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - if: steps.decide.outputs.go == 'true'
         uses: actions/setup-python@v5
         with:

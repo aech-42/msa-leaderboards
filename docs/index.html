@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('msa-theme')==='light'?'light':'dark')}catch(e){document.documentElement.setAttribute('data-theme','dark')}</script>
 <style>
 /* Layout idea: road-sign header with hazard stripe, tabbed views, dense readable tables. */
 :root{--o1:#8a2802;--o1t:#fff;--o2:#c93f08;--o2t:#fff;--o3:#ec6a1c;--o3t:#2a0d00;--o4:#f69a58;--o4t:#2a0d00;--o5:#fac293;--o5t:#2a0d00;--o6:#fde2cb;--o6t:#2a0d00;--bg:#e8eaec;--surface:#fff;--ink:#14181b;--muted:#586369;--line:#cdd3d7;--accent:#c93f08;--hazard:#f2b705;--chip:#eef1f3;--good:#16794a;--s1:#257de0;--s2:#f47230;--h1:#0e3d7e;--h1t:#fff;--h2:#1757ac;--h2t:#fff;--h3:#2370cd;--h3t:#fff;--h4:#519ced;--h4t:#0b1d33;--h5:#9dc8f7;--h5t:#0b1d33;--h6:#cce3fd;--h6t:#0b1d33;
@@ -46,7 +47,7 @@ nav a.navlink:hover{color:var(--accent)}
 nav a.navlink:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 nav button:hover,.tabs button:hover{color:var(--ink)}
 nav button[aria-current="page"],.tabs button[aria-current="true"]{color:var(--ink);border-bottom-color:var(--accent)}
-@media (max-width:760px){nav{grid-template-columns:repeat(4,minmax(0,1fr))}nav button,nav a.navlink{font-size:13px;padding:10px 2px;white-space:normal;line-height:1.15;min-width:0}}
+@media (max-width:760px){nav{grid-template-columns:repeat(4,minmax(0,1fr))}nav>:nth-last-child(-n+2){grid-column:span 2}nav button,nav a.navlink{font-size:13px;padding:10px 2px;white-space:normal;line-height:1.15;min-width:0}}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 main{padding:20px 0 40px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px}
@@ -344,6 +345,11 @@ td.veh img.vic{height:22px}
 @media(max-width:1090px){.top::after{display:none}}
 .top>.wrap,.top>.stripe{position:relative;z-index:1}
 @media(min-width:761px){.top .head .sub,.top nav button,.top nav a.navlink{text-shadow:0 0 3px var(--surface),0 0 7px var(--surface),0 0 12px var(--surface)}}
+#themebtn{position:absolute;top:14px;right:0;z-index:3;width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;opacity:.9}
+#themebtn:hover{border-color:var(--accent);color:var(--accent);opacity:1}
+#themebtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#themebtn svg{width:18px;height:18px}
+@media(max-width:760px){#themebtn{top:10px;width:32px;height:32px}.top .head::after{top:calc(50% + 14px)!important}}
 @media(max-width:760px){.top .head{position:relative}.top .head h1{padding-right:calc(min(30vw,120px) + 10px)}.top .head::after{content:"";position:absolute;right:0;top:50%;width:min(30vw,120px);aspect-ratio:308/292;transform:translateY(-50%);background:var(--ink);pointer-events:none;-webkit-mask:url(brand.png) center/contain no-repeat;mask:url(brand.png) center/contain no-repeat}}
 @media(max-width:760px){.top::before,.top::after,.top .mid,.top .tone,.top .car{display:none}}
 </style>
@@ -353,6 +359,7 @@ td.veh img.vic{height:22px}
   <div class="car" aria-hidden="true"></div>
   <div class="stripe" aria-hidden="true"></div>
   <div class="wrap">
+    <button id="themebtn" type="button" aria-label="Switch to light mode" title="Switch to light mode"></button>
     <div class="head">
       <h1>MotorStorm <span>Apocalypse</span> leaderboards</h1>
     </div>
@@ -1696,6 +1703,14 @@ function wire(){
     else if(e.key==='ArrowUp'){e.preventDefault();sug.sel=(sug.sel<=0?sug.items.length:sug.sel)-1;sugMark()}
     else if(e.key==='Enter'){var i=sug.sel>=0?sug.sel:(sug.items.length===1?0:-1);if(i>=0){e.preventDefault();sugPick(sug.items[i])}}
     else if(e.key==='Escape'){sugHide()}});
+  (function(){
+    var tb=document.getElementById('themebtn'),root=document.documentElement;
+    var sun='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+    var moon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+    function paint(){var light=root.getAttribute('data-theme')==='light',t=light?'Switch to dark mode':'Switch to light mode';tb.innerHTML=light?moon:sun;tb.setAttribute('aria-label',t);tb.title=t}
+    tb.addEventListener('click',function(){var n=root.getAttribute('data-theme')==='light'?'dark':'light';root.setAttribute('data-theme',n);try{localStorage.setItem('msa-theme',n)}catch(e){}paint()});
+    paint();
+  })();
   document.getElementById('nav').addEventListener('click',function(e){var b=e.target.closest('button');if(b)go(b.dataset.view)});
   el.addEventListener('input',function(e){var id=e.target.id;
     if(id==='q'){state.q=e.target.value;state.limit=100;render(true)}});

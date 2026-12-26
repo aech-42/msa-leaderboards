@@ -1,0 +1,54 @@
+name: Back up the added times
+
+on:
+  schedule:
+    - cron: "23 3 * * 0"          # every Sunday
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the shared list into backups/added_times.json
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          c = json.load(open("docs/config.json"))
+          if not (c.get("url") and c.get("key")):
+              print("docs/config.json is empty, nothing to back up")
+              raise SystemExit(0)
+          rows, start = [], 0
+          while True:
+              req = urllib.request.Request(
+                  c["url"].rstrip("/") + "/rest/v1/added_times?select=*&order=created_at.asc",
+                  headers={"apikey": c["key"], "Range-Unit": "items", "Range": f"{start}-{start+999}"})
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  page = json.load(r)
+              rows += page
+              if len(page) < 1000:
+                  break
+              start += 1000
+          os.makedirs("backups", exist_ok=True)
+          json.dump(rows, open("backups/added_times.json", "w"), indent=1, sort_keys=True)
+          print("backed up", len(rows), "rows")
+          PY
+      - name: Save it
+        run: |
+          git config user.name "leaderboard-backup"
+          git config user.email "leaderboard-backup@users.noreply.github.com"
+          git add backups
+          if git diff --cached --quiet; then
+            echo "No change since last backup."
+          else
+            git commit -m "Backup of added times"
+            git push
+          fi

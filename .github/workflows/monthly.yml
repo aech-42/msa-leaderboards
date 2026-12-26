@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: monthly-update
@@ -77,4 +78,13 @@ jobs:
           else
             git commit -m "Data update"
             git push
+          fi
+      - name: Open an issue if the update failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="The leaderboard update failed"
+          if [ -z "$(gh issue list --state open --search "$title in:title" --json number --jq '.[0].number')" ]; then
+            gh issue create --title "$title" --body "A scheduled or manual update failed on $(date -u +%F). The old data is still live and nothing was lost. Open the Actions tab, click the red run, and read the step with the red cross. MAINTENANCE.md explains what to do. Close this issue when it is sorted."
           fi

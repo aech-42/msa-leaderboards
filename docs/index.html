@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MotorStorm Apocalypse leaderboards</title>
+<title>Route 666 | MotorStorm Apocalypse leaderboards</title>
 <meta name="claude:search" content="A searchable leaderboard site for MotorStorm Apocalypse time trial records. Browse the overall ranking, every track and vehicle class board, driver profiles with full history, a head to head comparison, country rankings, hardcore and race results. Styled like road signage with hazard stripes. Also known as a racing time trial league table.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -23,6 +23,7 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.05;
 </style>
 </head>
 <body>
+<div class="sidelg l" aria-hidden="true"></div><div class="sidelg r" aria-hidden="true"></div>
 <style>
 .top{background:var(--surface);border-bottom:1px solid var(--line)}
 .stripe{height:10px;background:repeating-linear-gradient(-45deg,var(--o3) 0 14px,#16191b 14px 28px)}
@@ -238,6 +239,13 @@ table:not(.hm) tbody tr:not(.tgroup):hover td{background:var(--o6)}
 
 /* background emblem */
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url(bg.jpg) center/min(90vmin,760px) no-repeat;opacity:.09;filter:invert(1) hue-rotate(180deg);mix-blend-mode:multiply}
+body{position:relative}
+.sidelg{display:none;position:fixed;top:0;bottom:0;z-index:-1;pointer-events:none;--s:calc(50vw - min(90vmin,760px)/2);--w:min(408px,calc(var(--s) - 24px));width:var(--w);background-repeat:repeat-y;background-size:100% auto;opacity:.012;filter:invert(1);mix-blend-mode:multiply}
+.sidelg.l{left:calc(var(--s)/2 - var(--w)/2);background-image:url(sideL.png);background-position:left top}
+.sidelg.r{right:calc(var(--s)/2 - var(--w)/2);background-image:url(sideR.png);background-position:right top}
+:root[data-theme="dark"] .sidelg{filter:none;mix-blend-mode:screen;opacity:.012}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sidelg{filter:none;mix-blend-mode:screen;opacity:.012}}
+@media (min-width:1100px){.sidelg{display:block}}
 :root[data-theme="dark"] body::before{filter:none;mix-blend-mode:screen;opacity:.12}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{filter:none;mix-blend-mode:screen;opacity:.12}}
 
@@ -247,9 +255,15 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 
 tr.total td{font-weight:700;border-top:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
 
+/* ATV picture cycler */
+.vcyc{align-self:center;position:relative;width:10px;height:13px;padding:0;border:0;cursor:pointer;background:var(--accent);-webkit-mask:url(ui-arrow.png) center/contain no-repeat;mask:url(ui-arrow.png) center/contain no-repeat;transform:scaleX(-1);opacity:.85;margin:0 -16px 0 0}
+.vcyc::after{content:"";position:absolute;inset:-12px -8px}
+.vcyc:hover,.vcyc:focus-visible{opacity:1}
 img.vic{height:24px;width:auto;vertical-align:middle;margin:-4px 8px -4px 0}
 td.veh img.vic{height:22px}
-.vchip img.vic{height:28px;margin:-6px 6px -6px -4px}
+.vchip{display:inline-flex;align-items:center;padding:4px 14px 4px 6px}
+.vchip img.vic{height:48px;margin:-2px 8px -2px 0}
+@media(max-width:640px){.vchip img.vic{height:38px}}
 .card.rec img.vic.big{height:60px;margin:-8px 0 -8px 0;align-self:center}
 .tile{position:relative}
 .tile{overflow:hidden}
@@ -322,17 +336,20 @@ td.veh img.vic{height:22px}
 @media(min-width:900px){.fpgrid>.fpradar svg{max-width:460px}.fpgrid{grid-template-columns:minmax(300px,480px) minmax(0,1fr)}}
 .top{position:relative;overflow:hidden}
 .top::before{content:"";position:absolute;top:10px;bottom:0;right:0;width:calc(600px + max(0px,(100vw - 1040px)/2));background:url(banner.webp) center/cover no-repeat;opacity:.9;pointer-events:none;-webkit-mask-image:linear-gradient(to right,rgba(0,0,0,0) 0%,rgba(0,0,0,.04) 14%,rgba(0,0,0,.14) 30%,rgba(0,0,0,.34) 48%,rgba(0,0,0,.62) 66%,rgba(0,0,0,.86) 82%,#000 100%);mask-image:linear-gradient(to right,rgba(0,0,0,0) 0%,rgba(0,0,0,.04) 14%,rgba(0,0,0,.14) 30%,rgba(0,0,0,.34) 48%,rgba(0,0,0,.62) 66%,rgba(0,0,0,.86) 82%,#000 100%)}
-.top .mid{position:absolute;top:10px;bottom:0;left:22%;width:56%;background:url(banner_mid.webp) center/cover no-repeat;opacity:.55;pointer-events:none;-webkit-mask-image:linear-gradient(to right,rgba(0,0,0,0) 0%,rgba(0,0,0,.14) 18%,rgba(0,0,0,.5) 36%,#000 50%,rgba(0,0,0,.5) 64%,rgba(0,0,0,.14) 82%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(to right,rgba(0,0,0,0) 0%,rgba(0,0,0,.14) 18%,rgba(0,0,0,.5) 36%,#000 50%,rgba(0,0,0,.5) 64%,rgba(0,0,0,.14) 82%,rgba(0,0,0,0) 100%)}
-.top::after{content:"";position:absolute;top:10px;bottom:0;left:0;width:56%;background:url(banner_left.webp) center/cover no-repeat;opacity:.55;pointer-events:none;-webkit-mask-image:linear-gradient(to right,#000 0%,rgba(0,0,0,.86) 18%,rgba(0,0,0,.62) 34%,rgba(0,0,0,.34) 52%,rgba(0,0,0,.14) 70%,rgba(0,0,0,.04) 86%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(to right,#000 0%,rgba(0,0,0,.86) 18%,rgba(0,0,0,.62) 34%,rgba(0,0,0,.34) 52%,rgba(0,0,0,.14) 70%,rgba(0,0,0,.04) 86%,rgba(0,0,0,0) 100%)}
-.top>.wrap,.top>.stripe{position:relative;z-index:1}
-@media(min-width:761px){.top .head .sub,.top nav button,.top nav a.navlink{text-shadow:0 0 3px var(--surface),0 0 7px var(--surface),0 0 12px var(--surface)}}
+.top .tone{position:absolute;top:10px;bottom:0;left:22%;width:56%;background:url(banner_mid.webp) center/cover no-repeat;opacity:.55;pointer-events:none;-webkit-mask-image:linear-gradient(to right,rgba(0,0,0,0) 0%,rgba(0,0,0,.14) 18%,rgba(0,0,0,.5) 36%,#000 50%,rgba(0,0,0,.5) 64%,rgba(0,0,0,.14) 82%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(to right,rgba(0,0,0,0) 0%,rgba(0,0,0,.14) 18%,rgba(0,0,0,.5) 36%,#000 50%,rgba(0,0,0,.5) 64%,rgba(0,0,0,.14) 82%,rgba(0,0,0,0) 100%)}
+.top .car{content:"";position:absolute;top:10px;bottom:0;left:0;width:56%;background:url(banner_left.webp) center/cover no-repeat;opacity:.55;pointer-events:none;-webkit-mask-image:linear-gradient(to right,#000 0%,rgba(0,0,0,.86) 18%,rgba(0,0,0,.62) 34%,rgba(0,0,0,.34) 52%,rgba(0,0,0,.14) 70%,rgba(0,0,0,.04) 86%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(to right,#000 0%,rgba(0,0,0,.86) 18%,rgba(0,0,0,.62) 34%,rgba(0,0,0,.34) 52%,rgba(0,0,0,.14) 70%,rgba(0,0,0,.04) 86%,rgba(0,0,0,0) 100%)}
 :root[data-theme="dark"] .top::before{opacity:.5}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .top::before{opacity:.5}}
-@media(max-width:760px){.top::before,.top::after,.top .mid{display:none}}
+.top::after{content:"";position:absolute;top:10px;bottom:0;--w:min(200px,calc((100vw - 1040px)/2 - 14px));width:var(--w);left:calc((100vw - 1040px)/2 + 4px - var(--w));background:var(--ink);pointer-events:none;-webkit-mask:url(brand.png) center/contain no-repeat;mask:url(brand.png) center/contain no-repeat}
+@media(max-width:1090px){.top::after{display:none}}
+.top>.wrap,.top>.stripe{position:relative;z-index:1}
+@media(min-width:761px){.top .head .sub,.top nav button,.top nav a.navlink{text-shadow:0 0 3px var(--surface),0 0 7px var(--surface),0 0 12px var(--surface)}}
+@media(max-width:760px){.top::before,.top::after,.top .mid,.top .tone,.top .car{display:none}}
 </style>
 
 <header class="top">
-  <div class="mid" aria-hidden="true"></div>
+  <div class="tone" aria-hidden="true"></div>
+  <div class="car" aria-hidden="true"></div>
   <div class="stripe" aria-hidden="true"></div>
   <div class="wrap">
     <div class="head">
@@ -388,7 +405,7 @@ function opts(arr,sel,first){return (first||'')+arr.map(function(n,i){return '<o
 function trackOpts(sel,first){return (first||'')+TN.map(function(n,i){return '<option value="'+(i+1)+'"'+(String(i+1)===String(sel)?' selected':'')+'>'+(i+1)+'. '+esc(n)+'</option>'}).join('')}
 async function j(u){var r=await fetch(u);if(!r.ok)throw new Error(u+' '+r.status);return r.json()}
 
-var state={view:'overall',dmode:'find',fmode:'fame',track:1,veh:'all',q:'',limit:100,vv:1,racer:-1,rtab:'best',rv:'all',ht:'all',hlim:100,ca:-1,cb:-1,hct:0,ron:'Y',rpk:'Y',rt:'all',ptrack:0,pveh:'all',tvt:'all',tmet:'top10',tmode:'tt',area:-1,alim:50,avtr:'all',avch:'all',rveh:'best',cmet:'racers',ay:'all',aday:-1,gt:1,gv:'all',gtime:'',gr:-1,gm:'next',tll:'class',tlp:'month',tlt:'all',tll2:50,fl:'class',fk:'dom',fk2:15,gtab:'faster',gd:'easy'};
+var state={view:'overall',dmode:'find',fmode:'fame',track:1,veh:'all',q:'',limit:100,vv:1,racer:-1,rtab:'best',rv:'all',ht:'all',hlim:100,ca:-1,cb:-1,hct:0,ron:'Y',rpk:'Y',rt:'all',ptrack:0,pveh:'all',tvt:'all',tmet:'rec',tmode:'tt',area:-1,alim:50,avtr:'all',avch:'all',rveh:'best',cmet:'racers',ay:'all',aday:-1,gt:1,gv:'all',gtime:'',gr:-1,gm:'next',tll:'class',tlp:'month',tlt:'all',tll2:50,fl:'class',fk:'dom',fk2:15,gtab:'faster',gd:'easy'};
 var views=['overall','tracks','areas','vehicles','racers','compare','countries','tiers','hardcore','races','ghost','addtime','timeline','fame','games'];
 var el=document.getElementById('view');
 
@@ -602,7 +619,11 @@ function areas(){
 }
 
 var VIC={'Superbike':1,'ATV':1,'Big Rig':1,'Dirt Bike':1,'Buggy':1,'Chopper':1,'Supermini':1,'Mudplugger':1,'Muscle Car':1,'Rally Car':1,'Super Car':1,'Racing Truck':1,'Monster Truck':1};
-function vic(v,big){var n=typeof v==='number'?VN[v]:v;if(!VIC[n])return '';return '<img class="vic'+(big?' big':'')+'" src="vi/'+n.toLowerCase().replace(/\W/g,'')+'.png" alt="" loading="lazy" onerror="this.style.display=\'none\'">'}
+var VPICS={'ATV':3,'Super Car':7,'Superbike':5,'Rally Car':4,'Racing Truck':5,'Muscle Car':5,'Mudplugger':4,'Monster Truck':5,'Supermini':5,'Chopper':4,'Buggy':4,'Dirt Bike':3,'Big Rig':5};
+var VPK={};try{VPK=JSON.parse(localStorage.getItem('msa-vpic')||'{}')||{};if(VPK.constructor!==Object)VPK={};if(!VPK['ATV']){var oa=+localStorage.getItem('msa-atv')||0;if(oa)VPK['ATV']=oa}}catch(e){VPK={}}
+function vpIdx(n){var c=VPICS[n]||1,k=+VPK[n]||0;return k>=0&&k<c?k:0}
+function atvBtn(v){var n=typeof v==='number'?VN[v]:v;return VPICS[n]>1?'<button class="vcyc" data-vcyc="'+esc(n)+'" aria-label="Change the '+esc(n)+' picture" title="Change the '+esc(n)+' picture (everywhere on the site)"></button>':''}
+function vic(v,big){var n=typeof v==='number'?VN[v]:v;if(!VIC[n])return '';return '<img class="vic'+(big?' big':'')+'" src="vi/'+n.toLowerCase().replace(/\W/g,'')+(vpIdx(n)?String(vpIdx(n)+1):'')+'.png" alt="" loading="lazy" onerror="this.style.display=\'none\'">'}
 function vlink(t,v){return '<button class="link" data-gtrack="'+t+'" data-gveh="'+v+'" title="Open the '+esc(VN[v])+' leaderboard for '+esc(TN[t-1])+'">'+vic(v)+esc(VN[v])+'</button>'}
 function nearPanel(i){
   var cls=[],trk=[];
@@ -695,7 +716,8 @@ function racersFind(){
   var i=state.racer,b=best[i]||[],have=0,rec=recordCount[i]||0,op=O.findIndex(function(x){return x[0]===i});
   for(var t=1;t<=35;t++)if(b[t])have++;
   var crec=0;for(var ct=1;ct<=35;ct++)for(var cv=1;cv<=VN.length;cv++){var cl=CB[ct+'_'+cv];if(cl&&cl.length&&cl[0][0]===i)crec++}
-  h+='<div class="pcrow">'+playerCard(i,have,rec,crec,op)+tierPanel(i)+'</div>';
+  var pcH=playerCard(i,have,rec,crec,op),pcN=pcH.indexOf('<p class="note"'),pcNote=pcN>-1?pcH.slice(pcN):'';if(pcN>-1)pcH=pcH.slice(0,pcN);
+  h+='<div class="pcrow">'+pcH+tierPanel(i)+'</div>'+pcNote;
   var tabs=[['best','Best per track'],['all','All results'],['history','History'],['progress','Progress'],['strength','Strength'],['activity','Activity'],['near','Near misses'],['hardcore','Hardcore'],['fp','Fingerprint'],['laps','3 Laps']];
   h+='<div class="tabs" role="tablist">'+tabs.map(function(t){return '<button data-rtab="'+t[0]+'" aria-current="'+(state.rtab===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
   if(state.rtab==='fp')h+=fingerprint(i)||'<div class="card empty" style="margin-bottom:16px">The fingerprint needs times on at least 3 tracks.</div>';
@@ -856,7 +878,7 @@ function races(){
    '<label>Perks<select id="rpk"><option value="Y"'+(state.rpk==='Y'?' selected':'')+'>With perks</option><option value="N"'+(state.rpk==='N'?' selected':'')+'>Without perks</option></select></label>'+
    (yy?'<label>Vehicle<select id="rveh"><option value="best">Each driver\'s best</option>'+VN.map(function(n,i){return '<option value="'+i+'"'+(String(i)===String(state.rveh)?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label>':'')+
    '<label class="grow">Track<select id="rt">'+trackOpts(state.rt,'<option value="all">'+(vmode?'All tracks, one row each':'All tracks summed')+'</option>')+'</select></label></div>';
-  if(vmode)return h+'<div class="card rec">'+vic(+state.rveh,1)+'<button class="vstep l" data-vstep="-1" aria-label="Previous class" title="Previous class"></button><h2>'+esc(VN[+state.rveh])+'</h2><button class="vstep" data-vstep="1" aria-label="Next class" title="Next class"></button><span>Online 3-lap races with perks</span></div>'+raceVehicle();
+  if(vmode)return h+'<div class="card rec">'+atvBtn(+state.rveh)+vic(+state.rveh,1)+'<button class="vstep l" data-vstep="-1" aria-label="Previous class" title="Previous class"></button><h2>'+esc(VN[+state.rveh])+'</h2><button class="vstep" data-vstep="1" aria-label="Next class" title="Next class"></button><span>Online 3-lap races with perks</span></div>'+raceVehicle();
   var hint=yy?'':' Boards for each vehicle are available for online races with perks.';
   h+='<div class="card scroll"><table>';
   if(!d||!d.rows.length)return h+'<tbody><tr><td class="empty">No 3-lap race times recorded for this combination.</td></tr></tbody></table></div><p class="note">Race times are sparse on the original site. Online with perks has the most results.'+hint+'</p>';
@@ -989,7 +1011,7 @@ function strengthPanel(i){
   if(!cand.length)cand=vs.map(function(o,v){return {v:v,o:o}}).filter(function(x){return x.o.n>0});
   cand.sort(function(a,b){return a.o.avg-b.o.avg||b.o.w-a.o.w});
   if(cand.length){var top=cand[0];
-    h+='<div class="card rec">'+vic(top.v,1)+'<h2>Strongest vehicle: '+esc(VN[top.v])+'</h2><span>Typically in the <b class="time">top '+Math.max(1,Math.round(top.o.avg))+'%</b> of that class over '+top.o.n+' tracks, class #1 on <b>'+top.o.w+'</b></span></div>';
+    h+='<div class="card rec">'+atvBtn(top.v)+vic(top.v,1)+'<h2>Strongest vehicle: '+esc(VN[top.v])+'</h2><span>Typically in the <b class="time">top '+Math.max(1,Math.round(top.o.avg))+'%</b> of that class over '+top.o.n+' tracks, class #1 on <b>'+top.o.w+'</b></span></div>';
     var rows=vs.map(function(o,v){return {v:v,o:o}}).filter(function(x){return x.o.n>0}).sort(function(a,b){var ea=a.o.n>=5?0:1,eb=b.o.n>=5?0:1;return ea-eb||a.o.avg-b.o.avg||b.o.w-a.o.w});
     h+='<div class="card scroll"><table><thead><tr><th>Vehicle</th><th class="num">Tracks</th><th class="num">Class #1</th><th class="num">Top 3</th><th class="num">Top 10</th><th class="num">Typical standing</th></tr></thead><tbody>'+rows.map(function(x){var o=x.o;return '<tr class="'+(x.v===top.v?'top3':'')+'"><td class="name">'+vic(x.v)+esc(VN[x.v])+'</td><td class="num">'+o.n+'</td><td class="num">'+o.w+'</td><td class="num">'+o.t3+'</td><td class="num">'+o.t10+'</td><td class="num time">top '+Math.max(1,Math.round(o.avg))+'%</td></tr>'}).join('')+'</tbody></table></div><p class="note">Standing is the driver\'s class position divided by the number of drivers in that class, averaged over their tracks, so a smaller percentage is stronger and vehicles with fewer drivers are not at a disadvantage. Vehicles with fewer than 5 tracks are listed last and are not picked as the strongest.</p>';
   }
@@ -1007,7 +1029,7 @@ function strengthPanel(i){
   var rr=rs.map(function(o,v){return {v:v,o:o}}).filter(function(x){return x.o.n>0});
   rr.sort(function(a,b){return b.o.w-a.o.w||b.o.pod-a.o.pod||a.o.sp/a.o.n-b.o.sp/b.o.n||b.o.n-a.o.n});
   var tp=rr[0];
-  h+='<div class="card rec">'+vic(tp.v,1)+'<h2>Strongest race vehicle: '+esc(VN[tp.v])+'</h2><span>Fastest driver on <b>'+tp.o.w+'</b> of '+tp.o.n+' tracks, on the podium on <b>'+tp.o.pod+'</b></span></div>';
+  h+='<div class="card rec">'+atvBtn(tp.v)+vic(tp.v,1)+'<h2>Strongest race vehicle: '+esc(VN[tp.v])+'</h2><span>Fastest driver on <b>'+tp.o.w+'</b> of '+tp.o.n+' tracks, on the podium on <b>'+tp.o.pod+'</b></span></div>';
   h+='<div class="card scroll"><table><thead><tr><th>Vehicle</th><th class="num">Tracks raced</th><th class="num">Fastest</th><th class="num">Podium</th><th class="num">Average position</th></tr></thead><tbody>'+rr.map(function(x){var o=x.o;return '<tr class="'+(x.v===tp.v?'top3':'')+'"><td class="name">'+vic(x.v)+esc(VN[x.v])+'</td><td class="num">'+o.n+'</td><td class="num">'+o.w+'</td><td class="num">'+o.pod+'</td><td class="num time">'+(o.sp/o.n).toFixed(1)+'</td></tr>'}).join('')+'</tbody></table></div><p class="note">Position is the driver\'s place among all drivers with an online 3-lap race time in that vehicle on that track. Boards are small, so this is a guide. Ranked by tracks where they were fastest, then podiums, then average position.</p>';
   return h;
 }
@@ -1657,6 +1679,7 @@ function wire(){
     var gb=e.target.closest('[data-gb]');if(gb){var pq=gb.dataset.gb.split('_');state.gt=+pq[0];state.gv=String(+pq[1]-1);state.gtime=ghostRacerTime();render();window.scrollTo(0,0);return}
     var g=e.target.closest('[data-gtrack]');if(g){openTrack(g.dataset.gtrack,g.dataset.gveh);return}
     var ad=e.target.closest('[data-aday]');if(ad){state.aday=+ad.dataset.aday;render();return}
+    var vcy=e.target.closest('[data-vcyc]');if(vcy){var vn=vcy.dataset.vcyc;if(VPICS[vn]){VPK[vn]=(vpIdx(vn)+1)%VPICS[vn];try{localStorage.setItem('msa-vpic',JSON.stringify(VPK))}catch(er){}render(true)}return}
     var vs=e.target.closest('[data-vstep]');if(vs){var n=VN.length;state.rveh=String((+state.rveh+(+vs.dataset.vstep)+n)%n);render(true);return}
     var r3=e.target.closest('[data-r3]');if(r3){state.ron='Y';state.rpk='Y';state.rt=r3.dataset.r3;state.rveh=r3.dataset.r3v;state.view='races';location.hash='races';render();window.scrollTo(0,0);return}
     var ar=e.target.closest('[data-area]');if(ar){state.area=+ar.dataset.area;state.alim=50;state.view='areas';location.hash='areas';render();window.scrollTo(0,0);return}

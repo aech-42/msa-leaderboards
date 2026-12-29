@@ -78,6 +78,7 @@ td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
 tr:last-child td{border-bottom:0}
 td.num,th.num{text-align:right}
 tbody tr:hover{background:var(--chip)}
+tr.fresh{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 22%,transparent),transparent 45%)}
 tr.top3 td:first-child{box-shadow:inset 4px 0 0 var(--accent)}
 tr.gold td:first-child{box-shadow:inset 4px 0 0 #e0a800}tr.silver td:first-child{box-shadow:inset 4px 0 0 #9aa4ab}tr.bronze td:first-child{box-shadow:inset 4px 0 0 #b46a2e}
 .pos{font:700 20px var(--display);width:56px}
@@ -524,9 +525,9 @@ function tracks(){
   h+='<div class="tools"><label class="grow">Find a driver on this board<input id="q" type="search" placeholder="Type a name" value="'+esc(state.q)+'" autocomplete="off"></label></div>';
   h+='<div class="card scroll"><table><thead><tr><th>Pos</th><th>Driver</th><th class="num">Time</th><th class="num">Behind</th><th>Vehicle</th><th class="num hide-sm">Updated</th><th class="pinc"></th></tr></thead><tbody>';
   if(!shown.length)h+='<tr><td colspan="7" class="empty">'+(all.length?'No driver matches that name.':'Nobody has a '+esc(VN[state.veh])+' time on this track.')+'</td></tr>';
-  shown.forEach(function(x){var tp=TEMPK[state.veh==='all'?'T'+state.track+':'+x.r:'C'+state.track+'_'+(+state.veh+1)+':'+x.r]&&TEMPS.some(function(z){return z.cs===x.cs&&z.t===state.track});h+='<tr class="'+(x.pos<4?'top3 '+MED[x.pos]:'')+(tp?' tmp':'')+'"><td class="pos">'+x.pos+'</td><td class="name">'+who(x.r)+'</td><td class="num time">'+fmt(x.cs)+(tp?TMPB:'')+'</td><td class="num gap">'+gap(x.cs-lead)+'</td><td class="veh">'+vic(x.v)+VN[x.v]+'</td><td class="num hide-sm">'+dt(x.ep)+'</td><td class="pinc">'+pinBtn(x.r,state.track,state.veh,x.cs)+'</td></tr>'});
+  shown.forEach(function(x){var tp=TEMPK[state.veh==='all'?'T'+state.track+':'+x.r:'C'+state.track+'_'+(+state.veh+1)+':'+x.r]&&TEMPS.some(function(z){return z.cs===x.cs&&z.t===state.track});h+='<tr class="'+(x.pos<4?'top3 '+MED[x.pos]:'')+(tp?' tmp':'')+FR(x.ep)+'"><td class="pos">'+x.pos+'</td><td class="name">'+who(x.r)+'</td><td class="num time">'+fmt(x.cs)+(tp?TMPB:'')+'</td><td class="num gap">'+gap(x.cs-lead)+'</td><td class="veh">'+vic(x.v)+VN[x.v]+'</td><td class="num hide-sm">'+dt(x.ep)+'</td><td class="pinc">'+pinBtn(x.r,state.track,state.veh,x.cs)+'</td></tr>'});
   h+='</tbody></table></div>';
-  h+='<p class="note">Showing '+shown.length+' of '+rows.length+(q?' matching':'')+' drivers'+(state.veh==='all'?' (each driver\'s best time across all vehicles)':' in the '+VN[state.veh])+'.</p>';
+  h+='<p class="note">Showing '+shown.length+' of '+rows.length+(q?' matching':'')+' drivers'+(state.veh==='all'?' (each driver\'s best time across all vehicles)':' in the '+VN[state.veh])+'. A faint orange glow on the left marks times set in the last week.</p>';
   if(rows.length>shown.length)h+='<p><button class="btn" id="more">Show 100 more</button></p>';
   h+='<h2 class="sec">Best by vehicle class</h2><div class="classes">';
   VN.forEach(function(n,i){var l=CB[state.track+'_'+(i+1)].slice(0,3);h+='<div class="card cls"><h3>'+n+'</h3><ol>'+l.map(function(x){return '<li><span>'+who(x[0])+'</span><span>'+fmt(x[1])+'</span></li>'}).join('')+'</ol></div>'});
@@ -576,8 +577,8 @@ function mergeTempHistory(){
     list.push([x.ri,t0,v0,x.cs,prev==null?null:x.cs-prev,Math.round(x.a/1000)]);
   });
 }
-function needResults(){return ensure('res','results.json',function(d){results=d;resBy={};d.forEach(function(r){(resBy[r[0]]=resBy[r[0]]||[]).push(r)});mergeTempResults(d)})}
-function needHistory(){return ensure('his','history.json',function(d){history=d;histBy={};d.forEach(function(r){(histBy[r[0]]=histBy[r[0]]||[]).push(r)});mergeTempHistory()})}
+function needResults(){return ensure('res','results.json',function(d){if(HIDE_CS)d=d.filter(function(r){return r[4]!==HIDE_CS});results=d;resBy={};d.forEach(function(r){(resBy[r[0]]=resBy[r[0]]||[]).push(r)});mergeTempResults(d)})}
+function needHistory(){return ensure('his','history.json',function(d){if(HIDE_CS)d=d.filter(function(r){return r[3]!==HIDE_CS});history=d;histBy={};d.forEach(function(r){(histBy[r[0]]=histBy[r[0]]||[]).push(r)});mergeTempHistory()})}
 function needRaceAll(){return ensure('rall','race_vehicle.json',function(d){raceVeh=d;applyRaceVeh()})}
 function needWorld(){return ensure('world','world.json',function(d){world=d})}
 function needHc(){return ensure('hcp','hardcore_players.json',function(d){hcp=d;hcBy={};d.forEach(function(r){(hcBy[r[0]]=hcBy[r[0]]||[]).push(r)})})}
@@ -787,7 +788,7 @@ function racersFind(){
   if(state.rtab==='best'||state.rtab==='fp'){
     h+='<div class="card scroll"><table><thead><tr><th>Track</th><th class="num">Pos</th><th>Vehicle</th><th class="num">Time</th><th class="num">Behind record</th><th class="num hide-sm">Updated</th></tr></thead><tbody>';
     var any=false;
-    for(var k=1;k<=35;k++){var x=b[k];if(!x)continue;any=true;h+='<tr class="'+(x.pos<4?'top3 '+MED[x.pos]:'')+'"><td class="name"><button class="link" data-gtrack="'+k+'" data-gveh="all">'+k+'. '+esc(TN[k-1])+'</button></td><td class="num pos" style="width:auto">'+x.pos+'</td><td class="veh">'+vlink(k,x.v)+'</td><td class="num time">'+fmt(x.cs)+'</td><td class="num gap">'+gap(x.cs-TB[k][0][2])+'</td><td class="num hide-sm">'+dt(x.ep)+'</td></tr>'}
+    for(var k=1;k<=35;k++){var x=b[k];if(!x)continue;any=true;h+='<tr class="'+(x.pos<4?'top3 '+MED[x.pos]:'')+FR(x.ep)+'"><td class="name"><button class="link" data-gtrack="'+k+'" data-gveh="all">'+k+'. '+esc(TN[k-1])+'</button></td><td class="num pos" style="width:auto">'+x.pos+'</td><td class="veh">'+vlink(k,x.v)+'</td><td class="num time">'+fmt(x.cs)+'</td><td class="num gap">'+gap(x.cs-TB[k][0][2])+'</td><td class="num hide-sm">'+dt(x.ep)+'</td></tr>'}
     if(!any)h+='<tr><td colspan="6" class="empty">No time trial results for this driver.</td></tr>';
     return h+'</tbody></table></div><p class="note">Position is the driver\'s place on the all-vehicle board for that track.</p>';
   }
@@ -810,7 +811,7 @@ function racersFind(){
       if(!nh&&!show)continue;
       h+='<tr class="tgroup"><td colspan="5"><button class="link" data-gtrack="'+(t0+1)+'" data-gveh="all">'+(t0+1)+'. '+esc(TN[t0])+'</button><span class="tgn">'+nh+(vl.length>1?' of '+vl.length+' vehicles':nh===1?' result':' results')+'</span></td></tr>';
       vl.forEach(function(v){var r=hv[v];
-        if(r)h+='<tr class="'+(r[3]<4?'top3 '+MED[r[3]]:'')+'"><td class="veh" style="padding-left:20px">'+vlink(t0+1,v)+'</td><td class="num pos" style="width:auto">'+r[3]+'</td><td class="num time">'+fmt(r[4])+(r[7]?TMPB:'')+'</td><td class="num gap">'+gap(r[4]-r[5])+'</td><td class="num hide-sm">'+dt(r[6])+'</td></tr>';
+        if(r)h+='<tr class="'+(r[3]<4?'top3 '+MED[r[3]]:'')+FR(r[6])+'"><td class="veh" style="padding-left:20px">'+vlink(t0+1,v)+'</td><td class="num pos" style="width:auto">'+r[3]+'</td><td class="num time">'+fmt(r[4])+(r[7]?TMPB:'')+'</td><td class="num gap">'+gap(r[4]-r[5])+'</td><td class="num hide-sm">'+dt(r[6])+'</td></tr>';
         else if(show){miss++;h+='<tr class="notime"><td class="veh" style="padding-left:20px">'+vlink(t0+1,v)+'</td><td class="num">&ndash;</td><td class="num">No time</td><td class="num"></td><td class="num hide-sm"></td></tr>'}})}
     return h+'</tbody></table></div><p class="note">'+rs.length+' results'+(show?' and '+miss+' with no time':'')+'. Class position is the driver\'s place among all drivers using that vehicle on that track. "No time" means the source site has no time from this driver for that vehicle on that track.</p>';
   }
@@ -824,7 +825,7 @@ function racersFind(){
     h+='<div class="tools"><label class="grow">Track<select id="ht">'+trackOpts(state.ht,'<option value="all">All tracks</option>')+'</select></label></div>';
     h+='<div class="card scroll"><table><thead><tr><th>Date</th><th>Track</th><th>Vehicle</th><th class="num">Time</th><th class="num">Improved by</th></tr></thead><tbody>';
     if(!fl.length)h+='<tr><td colspan="5" class="empty">No history for this selection.</td></tr>';
-    fl.slice(0,state.hlim).forEach(function(r){h+='<tr><td>'+dt(r[5])+'</td><td class="name">'+esc(TN[r[1]])+'</td><td class="veh">'+vlink(r[1]+1,r[2])+'</td><td class="num time">'+fmt(r[3])+'</td><td class="num gap">'+(r[4]==null?'first time':'&minus;'+(Math.abs(r[4])<6000?(Math.floor(Math.abs(r[4])/100)+'.'+pad(Math.abs(r[4])%100)):fmt(Math.abs(r[4]))))+'</td></tr>'});
+    fl.slice(0,state.hlim).forEach(function(r){h+='<tr class="'+FR(r[5]).trim()+'"><td>'+dt(r[5])+'</td><td class="name">'+esc(TN[r[1]])+'</td><td class="veh">'+vlink(r[1]+1,r[2])+'</td><td class="num time">'+fmt(r[3])+'</td><td class="num gap">'+(r[4]==null?'first time':'&minus;'+(Math.abs(r[4])<6000?(Math.floor(Math.abs(r[4])/100)+'.'+pad(Math.abs(r[4])%100)):fmt(Math.abs(r[4]))))+'</td></tr>'});
     h+='</tbody></table></div><p class="note">Showing '+Math.min(state.hlim,fl.length)+' of '+fl.length+' entries, newest first. Each row is a new personal best for that track and vehicle.</p>';
     if(fl.length>state.hlim)h+='<p><button class="btn" id="hmore">Show 100 more</button></p>';
     return h;
@@ -833,7 +834,7 @@ function racersFind(){
   var hr=(hcBy[i]||[]).slice().sort(function(a,c){return a[1]-c[1]});
   h+='<div class="card scroll"><table><thead><tr><th>Track</th><th class="num">Pos</th><th class="num">Time</th><th class="num">Behind best</th><th class="num hide-sm">Updated</th></tr></thead><tbody>';
   if(!hr.length)h+='<tr><td colspan="5" class="empty">No hardcore results for this driver.</td></tr>';
-  hr.forEach(function(r){h+='<tr class="'+(r[2]>0&&r[2]<4?'top3 '+MED[r[2]]:'')+'"><td class="name">'+(r[1]+1)+'. '+esc(TN[r[1]])+'</td><td class="num pos" style="width:auto">'+(r[2]||'')+'</td><td class="num time">'+fmt(r[3])+'</td><td class="num gap">'+gap(r[3]-r[4])+'</td><td class="num hide-sm">'+dt(r[5])+'</td></tr>'});
+  hr.forEach(function(r){h+='<tr class="'+(r[2]>0&&r[2]<4?'top3 '+MED[r[2]]:'')+FR(r[5])+'"><td class="name">'+(r[1]+1)+'. '+esc(TN[r[1]])+'</td><td class="num pos" style="width:auto">'+(r[2]||'')+'</td><td class="num time">'+fmt(r[3])+'</td><td class="num gap">'+gap(r[3]-r[4])+'</td><td class="num hide-sm">'+dt(r[5])+'</td></tr>'});
   return h+'</tbody></table></div>';
 }
 
@@ -1154,6 +1155,9 @@ function recordHistory(){
 /* beat the ghost */
 
 /* ---------- pinned ghosts ---------- */
+var FRC=null;
+function FR(ep){if(FRC===null){var c=Date.parse(((core&&core.meta&&core.meta.collected)||'')+'T23:59:59Z');FRC=isNaN(c)?0:c/1000}
+  if(!FRC||!ep)return '';var ref=ep>FRC?Date.now()/1000:FRC;return ep>=ref-7*86400?' fresh':''}
 var PINK='msa-pins-v1',PINSVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2h-4v6l-1 1-1-1v-6H7v-2l3-3z" stroke-linejoin="round"/></svg>';
 function pinsGet(){return lsGet(PINK).filter(function(p){return p&&p.n&&p.t>=1&&p.t<=35})}
 function pinOn(n,t,v){var k=n+'|'+t+'|'+v;return pinsGet().some(function(p){return p.n+'|'+p.t+'|'+p.v===k})}
@@ -1887,7 +1891,15 @@ function wire(){
   window.addEventListener('hashchange',function(){var v=location.hash.slice(1);if(views.indexOf(v)>-1){v=hashView(v);if(v!==state.view){state.view=v}render()}});
 }
 
+var HIDE_CS=59999; /* 9:59.99 is the highest value the game stores, so these times are placeholders. Set to 0 to show them. */
+function hideCap(d,boards){
+  if(!HIDE_CS)return;var bad={};
+  Object.keys(boards.trackBoards).forEach(function(t){var l=boards.trackBoards[t];l.forEach(function(r){if(r[2]===HIDE_CS)bad[r[0]]=1});boards.trackBoards[t]=l.filter(function(r){return r[2]!==HIDE_CS})});
+  Object.keys(boards.classBoards).forEach(function(k){boards.classBoards[k]=boards.classBoards[k].filter(function(r){return r[1]!==HIDE_CS})});
+  d.overallTA=d.overallTA.filter(function(o){return !bad[o[0]]});
+}
 function init(d,boards,saved){
+  hideCap(d,boards);
   core=d;B=boards;TN=core.tracks;VN=core.vehicles;R=core.names;CCM=core.countries;O=core.overallTA;TB=B.trackBoards;CB=B.classBoards;
   applyTemps();applyRaceInit();
   R.forEach(function(n,i){name2[n]=i});

@@ -501,9 +501,9 @@ function tracks(){
   h+=timeSpread(all);
   h+=recordHistory();
   h+='<div class="tools"><label class="grow">Find a driver on this board<input id="q" type="search" placeholder="Type a name" value="'+esc(state.q)+'" autocomplete="off"></label></div>';
-  h+='<div class="card scroll"><table><thead><tr><th>Pos</th><th>Driver</th><th>Vehicle</th><th class="num">Time</th><th class="num">Behind</th><th class="num hide-sm">Updated</th></tr></thead><tbody>';
+  h+='<div class="card scroll"><table><thead><tr><th>Pos</th><th>Driver</th><th class="num">Time</th><th class="num">Behind</th><th>Vehicle</th><th class="num hide-sm">Updated</th></tr></thead><tbody>';
   if(!shown.length)h+='<tr><td colspan="6" class="empty">'+(all.length?'No driver matches that name.':'Nobody has a '+esc(VN[state.veh])+' time on this track.')+'</td></tr>';
-  shown.forEach(function(x){var tp=TEMPK[state.veh==='all'?'T'+state.track+':'+x.r:'C'+state.track+'_'+(+state.veh+1)+':'+x.r]&&TEMPS.some(function(z){return z.cs===x.cs&&z.t===state.track});h+='<tr class="'+(x.pos<4?'top3 '+MED[x.pos]:'')+(tp?' tmp':'')+'"><td class="pos">'+x.pos+'</td><td class="name">'+who(x.r)+'</td><td class="veh">'+vic(x.v)+VN[x.v]+'</td><td class="num time">'+fmt(x.cs)+(tp?TMPB:'')+'</td><td class="num gap">'+gap(x.cs-lead)+'</td><td class="num hide-sm">'+dt(x.ep)+'</td></tr>'});
+  shown.forEach(function(x){var tp=TEMPK[state.veh==='all'?'T'+state.track+':'+x.r:'C'+state.track+'_'+(+state.veh+1)+':'+x.r]&&TEMPS.some(function(z){return z.cs===x.cs&&z.t===state.track});h+='<tr class="'+(x.pos<4?'top3 '+MED[x.pos]:'')+(tp?' tmp':'')+'"><td class="pos">'+x.pos+'</td><td class="name">'+who(x.r)+'</td><td class="num time">'+fmt(x.cs)+(tp?TMPB:'')+'</td><td class="num gap">'+gap(x.cs-lead)+'</td><td class="veh">'+vic(x.v)+VN[x.v]+'</td><td class="num hide-sm">'+dt(x.ep)+'</td></tr>'});
   h+='</tbody></table></div>';
   h+='<p class="note">Showing '+shown.length+' of '+rows.length+(q?' matching':'')+' drivers'+(state.veh==='all'?' (each driver\'s best time across all vehicles)':' in the '+VN[state.veh])+'.</p>';
   if(rows.length>shown.length)h+='<p><button class="btn" id="more">Show 100 more</button></p>';
@@ -925,8 +925,8 @@ function races(){
   h+='<div class="card scroll"><table>';
   if(!d||!d.rows.length)return h+'<tbody><tr><td class="empty">No 3-lap race times recorded for this combination.</td></tr></tbody></table></div><p class="note">Race times are sparse on the original site. Online with perks has the most results.'+hint+'</p>';
   var sum=state.rt==='all';
-  h+='<thead><tr><th>Pos</th><th>Driver</th>'+(sum?'':'<th>Vehicle</th>')+'<th class="num">Time</th><th class="num hide-sm">Updated</th></tr></thead><tbody>';
-  d.rows.forEach(function(r){var tm=sum?r[3]:r[4],up=sum?r[4]:r[5];h+='<tr class="'+(+r[0]<4?'top3 '+MED[+r[0]]:'')+'"><td class="pos">'+esc(r[0])+'</td><td class="name">'+whoName(r[1])+'</td>'+(sum?'':'<td class="veh">'+vic(r[3])+esc(r[3])+'</td>')+'<td class="num time">'+esc(tm)+(sum?'':rmk(state.ron,state.rpk,state.rt,r[1],parseT(tm)))+'</td><td class="num hide-sm">'+esc(String(up).slice(0,10))+'</td></tr>'});
+  h+='<thead><tr><th>Pos</th><th>Driver</th><th class="num">Time</th>'+(sum?'':'<th>Vehicle</th>')+'<th class="num hide-sm">Updated</th></tr></thead><tbody>';
+  d.rows.forEach(function(r){var tm=sum?r[3]:r[4],up=sum?r[4]:r[5];h+='<tr class="'+(+r[0]<4?'top3 '+MED[+r[0]]:'')+'"><td class="pos">'+esc(r[0])+'</td><td class="name">'+whoName(r[1])+'</td><td class="num time">'+esc(tm)+(sum?'':rmk(state.ron,state.rpk,state.rt,r[1],parseT(tm)))+'</td>'+(sum?'':'<td class="veh">'+vic(r[3])+esc(r[3])+'</td>')+'<td class="num hide-sm">'+esc(String(up).slice(0,10))+'</td></tr>'});
   return h+'</tbody></table></div><p class="note">3-lap race results, each driver shown with their best vehicle. Drivers in the summed view have a race time on every track.'+(yy?' Pick a vehicle to see every driver\'s time in it, even where their best time is in another vehicle.':hint)+'</p>';
 }
 

@@ -908,12 +908,12 @@ var MED=['','gold','silver','bronze'];
 function hardcore(){
   var HO=core.hardcoreOverall,HT=core.hardcoreTracks,t=state.hct||1,l=HT[t]||[];
   var h='<h2 class="sec" style="margin-top:0">Overall hardcore ranking</h2><div class="card scroll"><table><thead><tr><th>Pos</th><th>Driver</th><th class="num">Total time</th><th class="num">Behind leader</th><th class="num hide-sm">Updated</th></tr></thead><tbody>';
-  HO.forEach(function(r){h+='<tr class="'+(r[0]<4?'top3 '+MED[r[0]]:'')+'"><td class="pos">'+r[0]+'</td><td class="name">'+who(r[1])+'</td><td class="num time">'+fmt(r[2])+'</td><td class="num gap">'+gap(r[2]-HO[0][2])+'</td><td class="num hide-sm">'+dt(r[3])+'</td></tr>'});
+  HO.forEach(function(r){h+='<tr class="'+(r[0]<4?'top3 '+MED[r[0]]:'')+FR(r[3])+'"><td class="pos">'+r[0]+'</td><td class="name">'+whoH(r[1])+'</td><td class="num time">'+fmt(r[2])+'</td><td class="num gap">'+gap(r[2]-HO[0][2])+'</td><td class="num hide-sm">'+dt(r[3])+'</td></tr>'});
   h+='</tbody></table></div><p class="note">Drivers with a hardcore time on every track.</p>';
   h+='<h2 class="sec">By track</h2><div class="tools"><label class="grow">Track<select id="hct">'+trackOpts(t)+'</select></label></div>';
   h+='<div class="card scroll"><table><thead><tr><th>Pos</th><th>Driver</th><th class="num">Time</th><th class="num">Behind</th><th class="num hide-sm">Updated</th></tr></thead><tbody>';
   if(!l.length)h+='<tr><td colspan="5" class="empty">No hardcore times on this track.</td></tr>';
-  l.forEach(function(r){h+='<tr class="'+(r[0]<4?'top3 '+MED[r[0]]:'')+'"><td class="pos">'+r[0]+'</td><td class="name">'+who(r[1])+'</td><td class="num time">'+fmt(r[2])+'</td><td class="num gap">'+gap(r[2]-l[0][2])+'</td><td class="num hide-sm">'+dt(r[3])+'</td></tr>'});
+  l.forEach(function(r){h+='<tr class="'+(r[0]<4?'top3 '+MED[r[0]]:'')+FR(r[3])+'"><td class="pos">'+r[0]+'</td><td class="name">'+whoH(r[1])+(HCM[t+'|'+hn(r[1]).toLowerCase()+'|'+r[2]]?TMPB:'')+'</td><td class="num time">'+fmt(r[2])+'</td><td class="num gap">'+gap(r[2]-l[0][2])+'</td><td class="num hide-sm">'+dt(r[3])+'</td></tr>'});
   return h+'</tbody></table></div>';
 }
 
@@ -1318,6 +1318,34 @@ function applyRaceInit(){
   });
   if(keep.length!==all.length)saveRT(keep);
 }
+var HKEY='msa-hc-v1',HCTEMPS=[],HCM={},HGONE=0;
+function loadHC(){try{var a=JSON.parse(localStorage.getItem(HKEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function saveHC(a){try{localStorage.setItem(HKEY,JSON.stringify(a))}catch(e){}}
+function hn(v){return typeof v==='number'?R[v]:String(v)}
+function whoH(v){return typeof v==='number'?who(v):whoName(v)}
+/* hardcore times added here go into the hardcore boards (by track, and the overall total for drivers with all 35 tracks) */
+function applyHcInit(){
+  var all=loadHC(),keep=[];HCTEMPS=[];
+  if(!all.length)return;
+  all.sort(function(a,b){return a.cs-b.cs});
+  all.forEach(function(x){
+    if(!x||!(x.t>=1&&x.t<=35)||!(x.cs>0))return;
+    var l=core.hardcoreTracks[x.t]||(core.hardcoreTracks[x.t]=[]),low=String(x.n).toLowerCase(),ci=-1;
+    l.forEach(function(r,i){if(hn(r[1]).toLowerCase()===low)ci=i});
+    if(ci>-1&&l[ci][2]<=x.cs){HGONE++;markPruned(x.id);return}
+    if(ci>-1)l.splice(ci,1);
+    var p=0;while(p<l.length&&l[p][2]<=x.cs)p++;
+    var ix=name2[x.n];l.splice(p,0,[0,ix==null?x.n:ix,x.cs,Math.round(x.a/1000)]);
+    l.forEach(function(r,i){r[0]=i+1});
+    HCM[x.t+'|'+low+'|'+x.cs]=1;keep.push(x);HCTEMPS.push(x);
+  });
+  if(keep.length!==all.length)saveHC(keep);
+  if(!keep.length)return;
+  var by={};
+  for(var t=1;t<=35;t++)(core.hardcoreTracks[t]||[]).forEach(function(r){var k=hn(r[1]).toLowerCase(),o=by[k]||(by[k]={n:r[1],c:0,tot:0,ep:0});o.c++;o.tot+=r[2];if(r[3]>o.ep)o.ep=r[3]});
+  var out=[];for(var k in by)if(by[k].c===35)out.push([0,by[k].n,by[k].tot,by[k].ep]);
+  out.sort(function(a,b){return a[2]-b[2]});out.forEach(function(r,i){r[0]=i+1});core.hardcoreOverall=out;
+}
 function applyRaceVeh(){
   if(!raceVeh)return;
   var all=loadRT(),keep=[],lowN={};
@@ -1343,15 +1371,15 @@ function lsSet(k,a){try{localStorage.setItem(k,JSON.stringify(a))}catch(e){}}
 function markPruned(id){if(!id)return;var a=lsGet('msa-pruned-v1');if(a.indexOf(id)<0){a.push(id);lsSet('msa-pruned-v1',a)}}
 function mineGet(){return lsGet('msa-mine-v1')}
 function mineAdd(id){var a=mineGet();if(a.indexOf(id)<0){a.push(id);lsSet('msa-mine-v1',a)}}
-function mineInit(){try{if(localStorage.getItem('msa-mine-v1')!==null)return}catch(e){return}var a=loadTemps().concat(loadRT()).map(function(x){return x.id});lsSet('msa-mine-v1',a)}
+function mineInit(){try{if(localStorage.getItem('msa-mine-v1')!==null)return}catch(e){return}var a=loadTemps().concat(loadRT(),loadHC()).map(function(x){return x.id});lsSet('msa-mine-v1',a)}
 function newId(){try{return crypto.randomUUID()}catch(e){return Date.now().toString(36)+Math.random().toString(36).slice(2,10)}}
 function shReq(path,opt){opt=opt||{};var h={apikey:SHCFG.key,'Content-Type':'application/json'};if(/^eyJ/.test(SHCFG.key))h.Authorization='Bearer '+SHCFG.key;for(var k in opt.headers)h[k]=opt.headers[k];
   return fetch(SHCFG.url.replace(/\/+$/,'')+'/rest/v1/'+path,{method:opt.method||'GET',headers:h,body:opt.body})}
-function shEntry(r){var x={id:String(r.id),k:r.kind==='r'?'r':'ta',n:String(r.name),t:+r.track,v:+r.vehicle,cs:+r.cs,a:Date.parse(r.created_at)||Date.now()};if(x.k==='r'){x.on=r.online==='N'?'N':'Y';x.pk=r.perks==='N'?'N':'Y'}return x}
+function shEntry(r){var x={id:String(r.id),k:r.kind==='r'?'r':r.kind==='h'?'h':'ta',n:String(r.name),t:+r.track,v:+r.vehicle,cs:+r.cs,a:Date.parse(r.created_at)||Date.now()};if(x.k==='r'){x.on=r.online==='N'?'N':'Y';x.pk=r.perks==='N'?'N':'Y'}return x}
 function shValid(x){return x&&x.id&&x.n&&x.n.length<=40&&x.t>=1&&x.t<=35&&x.v>=1&&x.v<=VN.length&&x.cs>=3000&&x.cs<=360000}
 function shFetch(){return shReq('added_times?select=*&order=created_at.asc&limit=5000').then(function(r){if(!r.ok)throw new Error('fetch');return r.json()}).then(function(rows){return rows.map(shEntry).filter(shValid)})}
 /* resolves 'ok', 'rejected' (the server refused it) or 'down' (could not reach it) */
-function shPost(x){var b={id:x.id,kind:x.k==='r'?'r':'ta',name:x.n,track:x.t,vehicle:x.v,cs:x.cs};if(x.k==='r'){b.online=x.on;b.perks=x.pk}
+function shPost(x){var b={id:x.id,kind:x.k==='r'?'r':x.k==='h'?'h':'ta',name:x.n,track:x.t,vehicle:x.v,cs:x.cs};if(x.k==='r'){b.online=x.on;b.perks=x.pk}
   return shReq('added_times',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(b)}).then(function(r){if(r.ok||r.status===409){postedAdd(x.id);return 'ok'}return (r.status>=400&&r.status<500?'rejected':'down')}).catch(function(){return 'down'})}
 function postedGet(){return lsGet('msa-posted-v1')}
 function postedAdd(id){var a=postedGet();if(a.indexOf(id)<0){a.push(id);lsSet('msa-posted-v1',a)}}
@@ -1359,13 +1387,13 @@ function shSig(a){return a.map(function(x){return x.id}).sort().join(',')}
 function shSync(docs){
   var pruned=lsGet('msa-pruned-v1'),inDb={};
   docs.forEach(function(x){inDb[x.id]=1;postedAdd(x.id)});var posted=postedGet();
-  var cache=loadTemps().map(function(x){x.k='ta';return x}).concat(loadRT().map(function(x){x.k='r';return x})),pending=[];
+  var cache=loadTemps().map(function(x){x.k='ta';return x}).concat(loadRT().map(function(x){x.k='r';return x}),loadHC().map(function(x){x.k='h';return x})),pending=[];
   var gone={};cache.forEach(function(x){if(inDb[x.id]||pruned.indexOf(x.id)>=0)return;if(posted.indexOf(x.id)>=0)gone[x.id]=1;else pending.push(x)});
   /* no automatic re-sending: a time is sent once, when it is added */
   var want=docs.filter(function(x){return pruned.indexOf(x.id)<0}).concat(pending);
   if(shSig(want)===shSig(cache))return;
-  saveTemps(want.filter(function(x){return x.k!=='r'}).map(function(x){var o={};for(var k in x)if(k!=='k')o[k]=x[k];return o}));
-  saveRT(want.filter(function(x){return x.k==='r'}));
+  saveTemps(want.filter(function(x){return x.k==='ta'}).map(function(x){var o={};for(var k in x)if(k!=='k')o[k]=x[k];return o}));
+  saveRT(want.filter(function(x){return x.k==='r'}));saveHC(want.filter(function(x){return x.k==='h'}));
   var sig=shSig(want);
   if(SHFIRST){var done='';try{done=sessionStorage.getItem('msa-shreload')||''}catch(e){}if(done!==sig){try{sessionStorage.setItem('msa-shreload',sig)}catch(e){}location.reload();return}}
   shBar();
@@ -1386,20 +1414,21 @@ function sharedInit(){
 }
 function tempMsg(m){try{sessionStorage.setItem('msa-temp-msg',m||'')}catch(e){}}
 function addedItems(){
-  var a=TEMPS.map(function(x){return {k:'ta',x:x,n:R[x.ri]}}).concat(RTEMPS.map(function(x){return {k:'r',x:x,n:x.n}}));
+  var a=TEMPS.map(function(x){return {k:'ta',x:x,n:R[x.ri]}}).concat(RTEMPS.map(function(x){return {k:'r',x:x,n:x.n}}),HCTEMPS.map(function(x){return {k:'h',x:x,n:x.n}}));
   var mine=mineGet();a=a.filter(function(it){return mine.indexOf(it.x.id)>-1});
   a.sort(function(p,q){return q.x.a-p.x.a});return a;
 }
-function typeLabel(it){var x=it.x;return it.k==='ta'?'Time attack':'3 laps · '+(x.on==='Y'?'Online':'Offline')+' · '+(x.pk==='Y'?'With perks':'Without perks')}
+function typeLabel(it){var x=it.x;return it.k==='ta'?'Time attack':it.k==='h'?'Hardcore':'3 laps · '+(x.on==='Y'?'Online':'Offline')+' · '+(x.pk==='Y'?'With perks':'Without perks')}
 function csvCell(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
 function tempCSV(){
   var rows=[['Driver','Type','Mode','Perks','Track','Vehicle','Time','Added']];
-  addedItems().forEach(function(it){var x=it.x,r=it.k==='r';rows.push([it.n,r?'3 laps':'Time attack',r?(x.on==='Y'?'Online':'Offline'):'',r?(x.pk==='Y'?'With perks':'Without perks'):'',TN[x.t-1],VN[x.v-1],fmt(x.cs),new Date(x.a).toISOString()])});
+  addedItems().forEach(function(it){var x=it.x,r=it.k==='r';rows.push([it.n,r?'3 laps':it.k==='h'?'Hardcore':'Time attack',r?(x.on==='Y'?'Online':'Offline'):'',r?(x.pk==='Y'?'With perks':'Without perks'):'',TN[x.t-1],it.k==='h'?'':VN[x.v-1],fmt(x.cs),new Date(x.a).toISOString()])});
   return rows.map(function(r){return r.map(csvCell).join(',')}).join('\r\n')+'\r\n';
 }
 function tempText(){return addedItems().map(function(it){var x=it.x;return it.n+' | '+typeLabel(it)+' | '+TN[x.t-1]+' | '+VN[x.v-1]+' | '+fmt(x.cs)}).join('\n')}
 function itemPos(it){
   var x=it.x,pos=0;
+  if(it.k==='h'){(core.hardcoreTracks[x.t]||[]).forEach(function(r,i){if(hn(r[1]).toLowerCase()===String(x.n).toLowerCase())pos=i+1});return pos}
   if(it.k==='ta'){CB[x.t+'_'+x.v].forEach(function(r,i){if(r[0]===x.ri)pos=i+1});return pos}
   if(x.on==='Y'&&x.pk==='Y'){if(!raceVeh)return '';var ri=raceVeh.n.indexOf(x.n);(raceVeh.b[x.t+'_'+x.v]||[]).forEach(function(r,i){if(r[0]===ri)pos=i+1});return pos}
   var d=core.race[x.on+x.pk+'_fast_'+x.t];if(d)d.rows.forEach(function(r,i){if(String(r[1]).toLowerCase()===String(x.n).toLowerCase())pos=i+1});return pos;
@@ -1407,7 +1436,7 @@ function itemPos(it){
 function saveForm(){
   var g=function(i){var e=document.getElementById(i);return e?e.value:null};
   if(!document.getElementById('tname'))return;
-  var f={ty:g('atype')||'ta',on:g('aon'),pk:g('apk'),n:g('tname')||'',t:g('ttrk'),v:g('tveh'),tm:g('ttime')||''};
+  var f={ty:g('atype')||'ta',on:g('aon'),pk:g('apk'),n:g('tname')||'',t:g('ttrk'),v:g('tveh')!=null?g('tveh'):state.atv,tm:g('ttime')||''};
   state.atype=f.ty;if(f.on)state.aon=f.on;if(f.pk)state.apk=f.pk;state.atn=f.n;state.att=f.t;state.atv=f.v;state.atm=f.tm;
   try{sessionStorage.setItem('msa-addform',JSON.stringify(f))}catch(e){}
 }
@@ -1421,20 +1450,20 @@ function addtime(){
   needRaceAll();loadForm();
   var msg='';try{var m0=sessionStorage.getItem('msa-temp-msg')||'';if(m0){sessionStorage.removeItem('msa-temp-msg');state.tmsgv=m0}msg=state.tmsgv||''}catch(e){}
   var ty=state.atype||'ta',gone=TEMPGONE+RGONE,nm=esc(state.atn||'');
-  var h='<h2 class="sec" style="margin-top:0">Add a time</h2><p class="note" style="margin:0 0 12px">Add a time that is not on joban123\'s site, for time attack (any track and vehicle) or 3 laps. It shows on the leaderboards on this site for everyone, and waits in the list below, so you can enter it on his site later if you wish. The list below shows the times you added in this browser (use Download all as CSV to keep a copy). When this site next updates from his: if he has a faster time, or the same time, for that driver on that board, his time is used and yours is cleared from the list. If he has nothing newer, yours stays as it is. </p>';
+  var h='<h2 class="sec" style="margin-top:0">Add a time</h2><p class="note" style="margin:0 0 12px">Add a time that is not on joban123\'s site, for time attack (any track and vehicle), 3 laps or hardcore (any track). It shows on the leaderboards on this site for everyone, and waits in the list below, so you can enter it on his site later if you wish. The list below shows the times you added in this browser (use Download all as CSV to keep a copy). When this site next updates from his: if he has a faster time, or the same time, for that driver on that board, his time is used and yours is cleared from the list. If he has nothing newer, yours stays as it is. </p>';
   if(gone)h+='<p class="note" style="margin:0 0 12px">'+gone+' added time'+(gone===1?' is':'s are')+' now on joban123\'s site, so '+(gone===1?'it was':'they were')+' cleared from the list.</p>';
   if(msg)h+='<p class="note tmsg" style="margin:0 0 12px">'+esc(msg)+'</p>';
-  h+='<div class="tools"><label>Type<select id="atype"><option value="ta"'+(ty==='ta'?' selected':'')+'>Time attack</option><option value="r"'+(ty==='r'?' selected':'')+'>3 laps</option></select></label>'+
+  h+='<div class="tools"><label>Type<select id="atype"><option value="ta"'+(ty==='ta'?' selected':'')+'>Time attack</option><option value="r"'+(ty==='r'?' selected':'')+'>3 laps</option><option value="h"'+(ty==='h'?' selected':'')+'>Hardcore</option></select></label>'+
    (ty==='r'?'<label>Mode<select id="aon"><option value="Y"'+(state.aon!=='N'?' selected':'')+'>Online</option><option value="N"'+(state.aon==='N'?' selected':'')+'>Offline</option></select></label><label>Perks<select id="apk"><option value="Y"'+(state.apk!=='N'?' selected':'')+'>With perks</option><option value="N"'+(state.apk==='N'?' selected':'')+'>Without perks</option></select></label>':'')+
    '<label class="grow">Driver<input id="tname" placeholder="Name" autocomplete="off" value="'+nm+'"></label>'+
-   '<label>Track<select id="ttrk">'+trackOpts(state.att||state.gt||1)+'</select></label><label>Vehicle<select id="tveh">'+opts(VN,state.atv!=null?state.atv:(state.gv==null?'0':state.gv))+'</select></label>'+
-   '<label>Time<input id="ttime" placeholder="'+(ty==='r'?'2:19.99':'0:52.43')+'" autocomplete="off" style="width:110px" value="'+esc(state.atm||'')+'"></label><button class="btn" id="tadd">Add time</button></div>';
+   '<label>Track<select id="ttrk">'+trackOpts(state.att||state.gt||1)+'</select></label>'+(ty==='h'?'':'<label>Vehicle<select id="tveh">'+opts(VN,state.atv!=null?state.atv:(state.gv==null?'0':state.gv))+'</select></label>')+
+   '<label>Time<input id="ttime" placeholder="'+(ty==='r'?'2:19.99':ty==='h'?'2:29.93':'0:52.43')+'" autocomplete="off" style="width:110px" value="'+esc(state.atm||'')+'"></label><button class="btn" id="tadd">Add time</button></div>';
   var items=addedItems();
   h+='<h2 class="sec">'+'Your added times'+'</h2>';
   if(!items.length)return h+'<p class="note">'+'You have not added any times yet.'+'</p>';
   h+='<div class="card scroll"><table><thead><tr><th>Driver</th><th>Type</th><th>Track</th><th>Vehicle</th><th class="num">Time</th><th class="num">Pos</th><th class="num hide-sm">Added</th>'+'<th></th>'+'</tr></thead><tbody>';
   items.forEach(function(it){var x=it.x;
-    h+='<tr><td class="name" style="white-space:nowrap">'+(it.k==='ta'?who(x.ri):whoName(x.n))+'</td><td>'+esc(typeLabel(it))+'</td><td>'+esc(TN[x.t-1])+'</td><td class="veh">'+vic(x.v-1)+esc(VN[x.v-1])+'</td><td class="num time">'+fmt(x.cs)+'</td><td class="num">'+(itemPos(it)||'')+'</td><td class="num hide-sm">'+dt(Math.round(x.a/1000))+'</td>'+'<td class="num"><button class="btn" data-tdel="'+x.id+'">Remove</button></td>'+'</tr>'});
+    h+='<tr><td class="name" style="white-space:nowrap">'+(it.k==='ta'?who(x.ri):whoName(x.n))+'</td><td>'+esc(typeLabel(it))+'</td><td>'+esc(TN[x.t-1])+'</td><td class="veh">'+(it.k==='h'?'':vic(x.v-1)+esc(VN[x.v-1]))+'</td><td class="num time">'+fmt(x.cs)+'</td><td class="num">'+(itemPos(it)||'')+'</td><td class="num hide-sm">'+dt(Math.round(x.a/1000))+'</td>'+'<td class="num"><button class="btn" data-tdel="'+x.id+'">Remove</button></td>'+'</tr>'});
   h+='</tbody></table></div><p><button class="btn" id="tcopy">Copy list</button> <button class="btn" id="tdl">Download all as CSV</button></p><p class="note">'+'The CSV has every time you added that is still not on joban123\'s site.'+' Times that have since appeared on his site are left out.</p>';
   return h;
 }
@@ -1445,10 +1474,22 @@ function finishAdd(ent,msg,old){
   shPost(ent).then(function(st){go(st==='ok'?msg:st==='rejected'?msg+' The shared list did not accept it, so it is saved in this browser only.':msg+' The shared list could not be reached, so it will be sent when it can be.')});
 }
 function tempAdd(){
-  var g=function(i){return document.getElementById(i)},n=(g('tname').value||'').trim(),t=+g('ttrk').value,v=+g('tveh').value+1,cs=parseT(g('ttime').value),ty=g('atype')?g('atype').value:'ta';
+  var g=function(i){return document.getElementById(i)},n=(g('tname').value||'').trim(),t=+g('ttrk').value,v=g('tveh')?+g('tveh').value+1:1,cs=parseT(g('ttime').value),ty=g('atype')?g('atype').value:'ta';
   saveForm();state.tmsgv='';var bad=function(m){tempMsg(m);render();window.scrollTo(0,0)};
   if(!n||n.length>40)return bad('Type the driver\'s name (up to 40 characters).');
   var low=n.toLowerCase(),ri=-1;R.forEach(function(x,i){if(x.toLowerCase()===low)ri=i});
+  if(ty==='h'){
+    var hl=core.hardcoreTracks[t]||[];
+    if(!cs||cs<3000||cs>360000)return bad('That time does not look right. Use minutes:seconds.hundredths, for example 2:29.93.');
+    var hrec=hl.length?hl[0][2]:0;
+    if(hrec&&cs<hrec*0.8)return bad('That is more than 20% faster than the current best hardcore time ('+fmt(hrec)+'). Please check the time.');
+    var hcur=0;hl.forEach(function(r){if(hn(r[1]).toLowerCase()===low){hcur=r[2];n=hn(r[1])}});
+    var ownH=loadHC().some(function(x){return String(x.n).toLowerCase()===low&&x.t===t});
+    if(hcur&&hcur<=cs&&!ownH)return bad(n+' already has '+fmt(hcur)+' on that hardcore board, which is as fast or faster.');
+    var hdup=[],ha=loadHC().filter(function(x){var d=String(x.n).toLowerCase()===low&&x.t===t;if(d)hdup.push(x.id);return !d});
+    ha.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n:n,t:t,v:1,cs:cs,a:Date.now()});
+    saveHC(ha);var hent=ha[ha.length-1];hent.k='h';finishAdd(hent,'Added '+fmt(cs)+' for '+n+' on '+TN[t-1]+' (hardcore).',hdup);return;
+  }
   if(ty==='r'){
     var on=g('aon')?g('aon').value:'Y',pk=g('apk')?g('apk').value:'Y',yy=on==='Y'&&pk==='Y',key=on+pk+'_fast_'+t,d=core.race[key]||{rows:[]};
     if(!cs||cs<3000||cs>360000)return bad('That time does not look right. Use minutes:seconds.hundredths, for example 2:19.99.');
@@ -1859,7 +1900,7 @@ function wire(){
     if(id==='gnext'){gNew(state.gtab);render();return}
     if(id==='gmreset'){GS[state.gtab]={ok:0,n:0,st:0};gNew(state.gtab);render();return}
     if(id==='chdis'){try{var sr=JSON.parse(localStorage.getItem(SNAPKEY)||'null');if(sr){sr.dismissed=changes&&changes.stamp||sr.cur.stamp;localStorage.setItem(SNAPKEY,JSON.stringify(sr))}}catch(e){}changes=null;render();return}
-    var td=e.target.closest('[data-tdel]');if(td){markPruned(td.dataset.tdel);saveTemps(loadTemps().filter(function(x){return x.id!==td.dataset.tdel}));saveRT(loadRT().filter(function(x){return x.id!==td.dataset.tdel}));tempMsg('Removed.');location.reload();return}
+    var td=e.target.closest('[data-tdel]');if(td){markPruned(td.dataset.tdel);saveTemps(loadTemps().filter(function(x){return x.id!==td.dataset.tdel}));saveRT(loadRT().filter(function(x){return x.id!==td.dataset.tdel}));saveHC(loadHC().filter(function(x){return x.id!==td.dataset.tdel}));tempMsg('Removed.');location.reload();return}
     if(id==='tadd'){tempAdd();return}
     if(id==='tdl'){var bt=e.target,csv=tempCSV();
       var viaLink=function(){try{var bl=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='added-times.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);bt.textContent='Downloaded'}catch(er){bt.textContent='Download blocked: use Copy list'}};
@@ -1901,7 +1942,7 @@ function hideCap(d,boards){
 function init(d,boards,saved){
   hideCap(d,boards);
   core=d;B=boards;TN=core.tracks;VN=core.vehicles;R=core.names;CCM=core.countries;O=core.overallTA;TB=B.trackBoards;CB=B.classBoards;
-  applyTemps();applyRaceInit();
+  applyTemps();applyRaceInit();applyHcInit();
   R.forEach(function(n,i){name2[n]=i});
   Object.keys(core.race).forEach(function(k){if(k.indexOf('YY_')!==0)return;core.race[k].rows.forEach(function(r){var n=r[1];LAPS[n]=1;if(name2[n]==null&&EXI[n]==null){EXI[n]=EXN.length;EXN.push(n)}})});
   for(var i=0;i<R.length;i++)best.push(null);

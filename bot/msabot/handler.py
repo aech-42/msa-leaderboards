@@ -4,7 +4,12 @@ from dataclasses import dataclass
 
 from . import board as boardmod
 from .parse import ParseError, fmt_cs, parse_caption
-from .verify import verify as default_verify
+
+
+def default_verify(*args, **kwargs):
+    """Loaded on first use, so the quick 'any new posts?' check doesn't need the image libraries."""
+    from .verify import verify
+    return verify(*args, **kwargs)
 
 TIPS = ("Tips: use the full screen with nothing covering it, make sure the track name or your driver name "
         "is visible next to the time, and a screenshot is better than a photo of the TV.")

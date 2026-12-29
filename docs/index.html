@@ -1665,7 +1665,7 @@ function tiers(){
 }
 
 /* ---------- plumbing ---------- */
-function render(keepFocus){
+function render(keepFocus){var hv=location.hash.slice(1);if(views.indexOf(hv)>-1)try{localStorage.setItem('msa-last',hv)}catch(e){}try{sessionStorage.setItem('msa-trk',JSON.stringify([state.track,state.veh]))}catch(e){}
   document.querySelectorAll('#nav button').forEach(function(b){b.setAttribute('aria-current',b.dataset.view===state.view?'page':'false')});
   var ae=document.activeElement,f=ae&&ae.tagName==='INPUT'&&ae.id?{id:ae.id,pos:ae.selectionStart}:null;
   document.getElementById('tip').hidden=true;
@@ -1674,7 +1674,18 @@ function render(keepFocus){
   try{window.claude&&window.claude.hot&&window.claude.hot.snapshot(function(){return state})}catch(e){}
 }
 function hashView(v){if(v==='compare'){state.dmode='compare';return 'racers'}if(v==='timeline'){state.fmode='timeline';return 'fame'}return v}
-function go(v){if(v==='compare'||v==='timeline')v=hashView(v);else if(v==='racers')state.dmode='find';else if(v==='fame')state.fmode='fame';state.view=v;if(v!=='racers'&&v!=='tracks')state.q='';location.hash=v;render();window.scrollTo(0,0)}
+function carryTrack(v){
+  if(v==='addtime'&&state.view==='tracks'){
+    loadForm();state.att=String(state.track);
+    var pv=state.veh==='all'?(state.atv!=null?String(state.atv):'0'):String(state.veh);state.atv=pv;state._pv=pv;
+    try{var o=JSON.parse(sessionStorage.getItem('msa-addform')||'null')||{ty:state.atype||'ta',n:state.atn||'',tm:state.atm||''};o.t=state.att;o.v=state.atv;sessionStorage.setItem('msa-addform',JSON.stringify(o))}catch(e){}
+  }else if(v==='tracks'&&state.view==='addtime'&&state.att){
+    var t=+state.att;if(t>=1&&t<=35)state.track=t;
+    if(state.atv!=null&&!(state.veh==='all'&&String(state.atv)===state._pv))state.veh=String(state.atv);
+    state.limit=100;state.q=''
+  }
+}
+function go(v){carryTrack(v);if(v==='compare'||v==='timeline')v=hashView(v);else if(v==='racers')state.dmode='find';else if(v==='fame')state.fmode='fame';state.view=v;if(v!=='racers'&&v!=='tracks')state.q='';location.hash=v;render();window.scrollTo(0,0)}
 function openRacer(i){state.dmode='find';state.racer=+i;state.aday=-1;state.q='';state.view='racers';state.hlim=100;location.hash='racers';render();window.scrollTo(0,0)}
 function openTrack(t,v){state.track=+t;state.veh=v;state.q='';state.limit=100;state.view='tracks';location.hash='tracks';render();window.scrollTo(0,0)}
 
@@ -1799,7 +1810,9 @@ function init(d,boards,saved){
   for(var t=1;t<=35;t++){TB[t].forEach(function(r,k){var b=best[r[0]]||(best[r[0]]=[]);b[t]={pos:k+1,v:r[1],cs:r[2],ep:r[3]}});var w=TB[t][0][0];recordCount[w]=(recordCount[w]||0)+1}
   tempTotals();
   if(saved&&saved.view)for(var k in saved)if(k in state)state[k]=saved[k];
+  try{var tv=JSON.parse(sessionStorage.getItem('msa-trk')||'null');if(tv&&tv[0]>=1&&tv[0]<=35){state.track=+tv[0];state.veh=tv[1]==='all'?'all':String(+tv[1])}}catch(e){}
   var v=location.hash.slice(1);if(views.indexOf(v)>-1)state.view=hashView(v);
+  else if(!v){var lv='';try{lv=localStorage.getItem('msa-last')||''}catch(e){}if(views.indexOf(lv)>-1&&lv!=='overall'){state.view=hashView(lv);try{window.history.replaceState(null,'','#'+lv)}catch(e){}}}
   checkChanges();wire();render();sharedInit();
 }
 function boot(saved){

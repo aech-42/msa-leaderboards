@@ -52,6 +52,14 @@ nav button[aria-current="page"],.tabs button[aria-current="true"]{color:var(--in
 main{padding:20px 0 40px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:0 0 14px}
+#view>.tools:first-child:has(select){position:sticky;top:0;z-index:20;margin:0 0 14px;padding:8px 0 10px;background:color-mix(in srgb,var(--bg) 93%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 1px 0 var(--line)}
+@media (max-width:640px){#view>.tools:first-child:has(select){position:static;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;padding:0}
+#view>.tools:first-child:has(#trk),#view>.tools:first-child:has(#vsel){position:sticky;padding:6px 0 8px;gap:6px;background:color-mix(in srgb,var(--bg) 93%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 1px 0 var(--line)}
+#view>.tools:first-child:has(#trk) label{font-size:0;gap:0}
+#view>.tools:first-child:has(#trk) label.grow{flex:1 1 100%}
+#view>.tools:first-child:has(#trk) label:not(.grow){flex:1 1 0}
+#view>.tools:first-child:has(#trk) select{min-width:0;padding:7px 10px}
+#view>.tools:first-child:has(#trk) .btn{padding:7px 11px}}
 .gq{padding:18px 20px;margin-bottom:12px}.gh{font-size:17px;line-height:1.5;margin:0 0 14px}.gopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .gopt{font:600 16px var(--body);color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:10px;padding:14px 12px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:4px}
 .gopt:hover:not(:disabled){border-color:var(--accent)}.gopt:disabled{cursor:default;color:var(--ink)}.gopt .gt{font-weight:500;font-size:14px;color:var(--muted)}

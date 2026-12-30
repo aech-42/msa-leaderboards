@@ -79,6 +79,7 @@ tr:last-child td{border-bottom:0}
 td.num,th.num{text-align:right}
 tbody tr:hover{background:var(--chip)}
 tr.fresh{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 22%,transparent),transparent 45%)}
+tr.mehl{background:color-mix(in srgb,var(--accent) 26%,transparent)!important;outline:2px solid var(--accent);outline-offset:-2px}
 tr.top3 td:first-child{box-shadow:inset 4px 0 0 var(--accent)}
 tr.gold td:first-child{box-shadow:inset 4px 0 0 #e0a800}tr.silver td:first-child{box-shadow:inset 4px 0 0 #9aa4ab}tr.bronze td:first-child{box-shadow:inset 4px 0 0 #b46a2e}
 .pos{font:700 20px var(--display);width:56px}
@@ -498,7 +499,14 @@ function overall(){
   var latest=Math.max.apply(null,O.map(function(x){return x[2]}));
   var h=changesPanel()+tilesHTML();
   h+='<h2 class="sec" style="margin-top:0">Most track records</h2><div class="chips">'+recs.map(function(r){return '<span class="chip">'+who(r)+' <b>'+recordCount[r]+'</b> of 35</span>'}).join('')+'</div>';
-  h+='<h2 class="sec">Overall ranking</h2><div class="tools"><label class="grow">Find a driver<input id="q" type="search" placeholder="Type a name" value="'+esc(state.q)+'" autocomplete="off"></label></div>';
+  h+='<h2 class="sec">Overall ranking</h2><div class="tools"><label class="grow">Find a driver<input id="q" type="search" placeholder="Type a name" value="'+esc(state.q)+'" autocomplete="off"></label><label>Vehicle<select id="ovv"><option value="all"'+(state.ov==null||state.ov==='all'?' selected':'')+'>Any vehicle</option>'+VN.map(function(n,i){return '<option value="'+(i+1)+'"'+(+state.ov===i+1?' selected':'')+'>'+esc(n)+'</option>'}).join('')+'</select></label></div>';
+  if(state.ov!=null&&state.ov!=='all'){
+    var ov=+state.ov,vr=vehRows(ov),vlead=vr.length?vr[0][1]:0,vq=vr.map(function(x,i){return {x:x,pos:i+1}}).filter(function(o){return !q||R[o.x[0]].toLowerCase().indexOf(q)>-1});
+    h+='<div class="card scroll"><table><thead><tr><th>Pos</th><th>Driver</th><th class="num">Total time</th><th class="num">Behind leader</th><th class="num hide-sm">Last updated</th></tr></thead><tbody>';
+    if(!vq.length)h+='<tr><td colspan="5" class="empty">'+(vr.length?'No driver matches that name.':'Nobody has a time on all 35 tracks in the '+esc(VN[ov-1])+'.')+'</td></tr>';
+    vq.forEach(function(o){h+='<tr class="'+(o.pos<4?'top3 '+['','gold','silver','bronze'][o.pos]:'')+FR(o.x[2])+'"><td class="pos">'+o.pos+'</td><td class="name">'+who(o.x[0])+'</td><td class="num time">'+fmt(o.x[1])+'</td><td class="num gap">'+gap(o.x[1]-vlead)+'</td><td class="num hide-sm">'+dt(o.x[2])+'</td></tr>'});
+    return h+'</tbody></table></div><p class="note">Each driver\'s fastest '+esc(VN[ov-1])+' time on every track, added together. Only drivers with a '+esc(VN[ov-1])+' time on all 35 tracks appear here.</p>';
+  }
   h+='<div class="card scroll"><table><thead><tr><th>Pos</th><th>Driver</th><th class="num">Total time</th><th class="num">Behind leader</th><th class="num hide-sm">Last updated</th></tr></thead><tbody>';
   if(!rows.length)h+='<tr><td colspan="5" class="empty">No driver matches that name.</td></tr>';
   rows.forEach(function(o){var tp=TEMPO[o.x[0]];h+='<tr class="'+(o.pos<4?'top3 '+['','gold','silver','bronze'][o.pos]:'')+(tp?' tmp':'')+'"><td class="pos">'+o.pos+'</td><td class="name">'+who(o.x[0])+'</td><td class="num time">'+fmt(o.x[1])+(tp?TMPB:'')+'</td><td class="num gap">'+gap(o.x[1]-lead)+'</td><td class="num hide-sm">'+dt(o.x[2])+'</td></tr>'});
@@ -534,11 +542,36 @@ function tracks(){
   return h+'</div>';
 }
 
+function vehRows(v){
+  var by={},t,l,i;
+  for(t=1;t<=35;t++){l=CB[t+'_'+v]||[];for(i=0;i<l.length;i++){var r=l[i],o=by[r[0]]||(by[r[0]]={n:0,tot:0,ep:0});o.n++;o.tot+=r[1];if(r[2]>o.ep)o.ep=r[2]}}
+  var rows=[];Object.keys(by).forEach(function(k){var o=by[k];if(o.n===35)rows.push([+k,o.tot,o.ep])});
+  rows.sort(function(a,b){return a[1]-b[1]});
+  return rows;
+}
+function vehAll(v){
+  var t,i,rows=vehRows(v);
+  var mi=findDriver(meGet()),vn=VN[v-1];
+  var h='<div class="tools"><label class="grow">Highlight a driver<input id="pme" placeholder="Type a driver name" value="'+(mi>-1?esc(R[mi]):'')+'" autocomplete="off"></label></div>';
+  if(!rows.length)return h+'<div class="card empty">Nobody has a time on all 35 tracks in the '+esc(vn)+'.</div>';
+  var lead=rows[0][1],mypos=-1;
+  h+='<div class="card scroll"><table><thead><tr><th>Pos</th><th>Driver</th><th class="num">Total time</th><th class="num">Behind leader</th><th class="num hide-sm">Updated</th></tr></thead><tbody>';
+  rows.forEach(function(r,n){var pos=n+1,me=r[0]===mi;if(me)mypos=pos;
+    h+='<tr class="'+(pos<4?'top3 '+MED[pos]:'')+(me?' mehl':'')+FR(r[2])+'"><td class="pos">'+pos+'</td><td class="name">'+who(r[0])+'</td><td class="num time">'+fmt(r[1])+'</td><td class="num gap">'+gap(r[1]-lead)+'</td><td class="num hide-sm">'+dt(r[2])+'</td></tr>'});
+  h+='</tbody></table></div>';
+  if(mi>-1){
+    if(mypos>0)h+='<p class="note"><b>'+esc(R[mi])+'</b> is <b>#'+mypos+'</b> of '+rows.length+' with a total of '+fmt(rows[mypos-1][1])+', '+(mypos===1?'the fastest.':gapTxt(rows[mypos-1][1]-lead)+' behind the leader.')+'</p>';
+    else{var have=[],miss=[];for(t=1;t<=35;t++){var l2=CB[t+'_'+v]||[],f=false;for(i=0;i<l2.length;i++)if(l2[i][0]===mi){f=true;break}(f?have:miss).push(t)}
+      h+='<p class="note"><b>'+esc(R[mi])+'</b> is not in the list yet: '+(have.length?'there '+(have.length===1?'is a time':'are times')+' on '+have.length+' of 35 tracks in the '+esc(vn)+'. Missing: '+miss.map(function(t){return esc(TN[t-1])}).join(', ')+'.':'no '+esc(vn)+' times found for this driver.')+'</p>'}
+  }
+  return h+'<p class="note">Drivers with a time on every one of the 35 tracks in the '+esc(vn)+', ranked by the total of their best times. Type your name above to highlight your row. It is the same name box as on the Ghost tab.</p>';
+}
 function vehicles(){
   var v=state.vv,rc={};
   for(var t=1;t<=35;t++){var l=CB[t+'_'+v];if(l.length)rc[l[0][0]]=(rc[l[0][0]]||0)+1}
   var top=Object.keys(rc).map(Number).sort(function(a,b){return rc[b]-rc[a]||a-b}).slice(0,5);
-  var h='<div class="tools"><label class="grow">Vehicle class<select id="vsel">'+VN.map(function(n,i){return '<option value="'+(i+1)+'"'+(i+1===v?' selected':'')+'>'+n+'</option>'}).join('')+'</select></label></div>';
+  var h='<div class="tools"><label class="grow">Vehicle class<select id="vsel">'+VN.map(function(n,i){return '<option value="'+(i+1)+'"'+(i+1===v?' selected':'')+'>'+n+'</option>'}).join('')+'</select></label><label>Show<select id="vmode"><option value="top"'+(state.vmode!=='all'?' selected':'')+'>Top 3 per track</option><option value="all"'+(state.vmode==='all'?' selected':'')+'>All tracks total</option></select></label></div>';
+  if(state.vmode==='all')return h+vehAll(v);
   h+='<div class="chips">'+top.map(function(r){return '<span class="chip">'+who(r)+' <b>'+rc[r]+'</b> records</span>'}).join('')+'</div>';
   function pc(x,cls,base){return x?'<td class="pc '+cls+'"><span class="pn">'+who(x[0])+'</span><span class="pt"><b>'+fmt(x[1])+'</b>'+(base?'<span class="gap">'+gap(x[1]-base)+'</span>':'')+'</span></td>':'<td class="pc '+cls+'"></td>'}
   h+='<div class="card scroll"><table class="pod"><thead><tr><th>Track</th><th class="p1"><i></i>1st</th><th class="p2"><i></i>2nd</th><th class="p3"><i></i>3rd</th></tr></thead><tbody>';
@@ -1864,7 +1897,7 @@ function wire(){
     if(id==='q'){state.q=e.target.value;state.limit=100;render(true)}});
   el.addEventListener('change',function(e){var id=e.target.id,v=e.target.value;
     if(e.target.classList&&e.target.classList.contains('pmy')){var ps=pinsGet(),pp=ps[+e.target.dataset.pi];if(pp){var pc=parseT(v);if(pc>0)pp.my=fmt(pc);else{pp.my='';var di=findDriver(v);if(di>-1)meSet(R[di])}lsSet(PINK,ps)}render();return}
-    if(id==='trk'){state.track=+v;state.limit=100}else if(id==='veh'){state.veh=v;state.limit=100}else if(id==='vsel'){state.vv=+v}
+    if(id==='trk'){state.track=+v;state.limit=100}else if(id==='veh'){state.veh=v;state.limit=100}else if(id==='vsel'){state.vv=+v}else if(id==='vmode'){state.vmode=v}else if(id==='ovv'){state.ov=v}
     else if(id==='rv'){state.rv=v}else if(id==='ht'){state.ht=v;state.hlim=100}else if(id==='hct'){state.hct=+v}
     else if(id==='ron'){state.ron=v}else if(id==='rpk'){state.rpk=v}else if(id==='rt'){state.rt=v}else if(id==='pt'){state.ptrack=+v}else if(id==='pv'){state.pveh=v}else if(id==='tvt'){state.tvt=v}else if(id==='tmet'){state.tmet=v}else if(id==='tmode'){state.tmode=v}else if(id==='rveh'){state.rveh=v}else if(id==='cmet'){state.cmet=v}else if(id==='ay'){state.ay=v;state.aday=-1}
     else if(id==='rmiss'){state.rmiss=v}

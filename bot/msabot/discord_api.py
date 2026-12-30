@@ -26,7 +26,12 @@ class DiscordAPI:
         raise RuntimeError("Discord is rate limiting us")
 
     def me(self):
-        return self._call("GET", "/users/@me").json()
+        if getattr(self, "_me", None) is None:
+            self._me = self._call("GET", "/users/@me").json()
+        return self._me
+
+    def application(self):
+        return self._call("GET", "/applications/@me").json()
 
     def messages(self, limit=50):
         return self._call("GET", "/channels/%s/messages?limit=%d" % (self.channel, limit)).json()
@@ -44,7 +49,8 @@ class DiscordAPI:
         e = urllib.parse.quote(emoji)
         self._call("DELETE", "/channels/%s/messages/%s/reactions/%s/@me" % (self.channel, message_id, e))
 
-    def reply(self, message_id, text):
+    def reply(self, message_id, text, ping=None):
+        allowed = {"parse": [], "users": [str(ping)]} if ping else {"parse": []}
         self._call("POST", "/channels/%s/messages" % self.channel, json={
             "content": text[:1900], "message_reference": {"message_id": message_id, "fail_if_not_exists": False},
-            "allowed_mentions": {"parse": []}})
+            "allowed_mentions": allowed})

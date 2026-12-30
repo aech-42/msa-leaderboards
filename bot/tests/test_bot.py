@@ -190,8 +190,13 @@ class FakeAPI:
             if m["id"] == mid:
                 m["reactions"] = [r for r in m.get("reactions", []) if r["emoji"]["name"] != emoji]
 
-    def reply(self, mid, text):
+    def me(self):
+        return {"id": "999"}
+
+    def reply(self, mid, text, ping=None):
         self.log.append(("reply", mid, text))
+        if ping:
+            self.log.append(("ping", mid, ping))
 
 
 def msg(mid, uid, content, url=None, minutes_ago=3, bot=False, reactions=None):
@@ -236,6 +241,83 @@ def test_once_polling():
     h.verify = boom
     assert once.run(h.cfg, api2, h, log=lambda *a: None) == 1
     assert ("react", "9", "⚠️") in api2.log and len(site.rows) == 1
+
+
+def test_slash_posts():
+    from datetime import datetime, timezone
+    from msabot import once
+    h, site = make()
+    good = screenshot([("UP IN SMOKE", 56), ("Zed   1:02.11", 50)])
+
+    def slash_msg(mid, author, content, uid="77", url="img1", with_meta=True):
+        m = msg(mid, author, content, None, bot=True)
+        m["embeds"] = [{"image": {"url": url}}]
+        if with_meta:
+            m["interaction_metadata"] = {"user": {"id": uid}}
+        return m
+
+    cap = once.SLASH_PREFIX + "Zed | Up in Smoke | Chopper | 1:02.11\n⏳ Waiting"
+    msgs = [slash_msg("1", 999, cap),                      # ours, with a real command record
+            slash_msg("2", 999, cap, with_meta=False),     # no record of who ran it: ignored
+            slash_msg("3", 555, cap),                      # a different bot or a user faking it: ignored
+            slash_msg("4", 999, "just a bot message")]     # not an /addtime post: ignored
+    now = datetime.now(timezone.utc).timestamp()
+    assert [m["id"] for m in once.pending(msgs, now, "999")] == ["1"]
+    api = FakeAPI(msgs, {"img1": good})
+    assert once.run(h.cfg, api, h) == 1
+    assert len(site.rows) == 1 and site.rows[0]["name"] == "Zed" and site.rows[0]["cs"] == 6211
+    assert ("react", "1", "✅") in api.log and ("ping", "1", 77) in api.log
+    reply = [l for l in api.log if l[0] == "reply"][0][2]
+    assert reply.startswith("<@77>") and "Zed" in reply
+    # the same time again is not handled twice
+    assert once.run(h.cfg, api, h) == 0 and len(site.rows) == 1
+    # captions the Worker builds all parse
+    for c, kind in (("Mr_Nimrod | Baked | Muscle Car | 0:48.24", "ta"),
+                    ("Mr_Nimrod | Baked | Muscle Car | 2:51.69 | race | online | perks", "r"),
+                    ("Mr_Nimrod | Baked | Muscle Car | 2:51.69 | race | offline | no perks", "r"),
+                    ("NPCtopic | Welcome to the Neighbourhood | hardcore | 2:29.93", "h")):
+        assert parse_caption(c, T, V)["kind"] == kind, c
+
+
+def test_multi_channel():
+    c = Config({"DISCORD_TOKEN": "x", "CHANNEL_ID": "111, 222\n333", "SITE_URL": SITE_DIR,
+                "SUPABASE_URL": "https://x", "SUPABASE_KEY": "k"})
+    assert c.channel_ids == [111, 222, 333] and not c.missing()
+    assert Config({"DISCORD_TOKEN": "x", "CHANNEL_ID": "abc", "SITE_URL": "s", "SUPABASE_URL": "u",
+                   "SUPABASE_KEY": "k"}).missing() == ["CHANNEL_ID"]
+    # one broken channel does not stop the others; replies go to the channel the post was in
+    from msabot import once
+    seen = {}
+
+    class API:
+        def __init__(self, token, cid):
+            self.channel = cid
+
+        def me(self):
+            return {"id": "999"}
+
+        def messages(self, limit=50):
+            if self.channel == 222:
+                raise RuntimeError("Discord said 403")
+            return []
+
+    old = once.DiscordAPI
+    once.DiscordAPI = API
+    os.environ.update({"DISCORD_TOKEN": "x", "CHANNEL_ID": "111,222", "SITE_URL": SITE_DIR,
+                       "SUPABASE_URL": "https://x", "SUPABASE_KEY": "k"})
+    try:
+        once.main(["--check"])  # must not raise: channel 111 worked
+        class AllBad(API):
+            def messages(self, limit=50):
+                raise RuntimeError("403")
+        once.DiscordAPI = AllBad
+        try:
+            once.main(["--check"])
+            raise AssertionError("should fail when no channel can be read")
+        except SystemExit:
+            pass
+    finally:
+        once.DiscordAPI = old
 
 
 if __name__ == "__main__":

@@ -1,4 +1,5 @@
 import os
+import re
 
 
 def _load_env_file(path=".env"):
@@ -20,7 +21,10 @@ class Config:
     def __init__(self, env=None):
         e = env if env is not None else os.environ
         self.token = e.get("DISCORD_TOKEN", "")
-        self.channel_id = int(e.get("CHANNEL_ID", "0") or 0)
+        # one or more channel IDs, separated by commas, spaces or new lines (one dedicated channel per server)
+        raw = e.get("CHANNEL_IDS") or e.get("CHANNEL_ID", "")
+        self.channel_ids = [int(x) for x in re.split(r"[\s,;]+", raw) if x.isdigit()]
+        self.channel_id = self.channel_ids[0] if self.channel_ids else 0
         self.site_url = e.get("SITE_URL", "").rstrip("/")
         self.supabase_url = e.get("SUPABASE_URL", "").rstrip("/")
         self.supabase_key = e.get("SUPABASE_KEY", "")
@@ -30,7 +34,7 @@ class Config:
 
     def missing(self):
         out = []
-        for name, val in (("DISCORD_TOKEN", self.token), ("CHANNEL_ID", self.channel_id),
+        for name, val in (("DISCORD_TOKEN", self.token), ("CHANNEL_ID", self.channel_ids),
                           ("SITE_URL", self.site_url), ("SUPABASE_URL", self.supabase_url),
                           ("SUPABASE_KEY", self.supabase_key)):
             if not val:

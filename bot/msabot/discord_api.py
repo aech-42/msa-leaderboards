@@ -51,6 +51,17 @@ class DiscordAPI:
 
     def reply(self, message_id, text, ping=None):
         allowed = {"parse": [], "users": [str(ping)]} if ping else {"parse": []}
-        self._call("POST", "/channels/%s/messages" % self.channel, json={
+        return self._call("POST", "/channels/%s/messages" % self.channel, json={
             "content": text[:1900], "message_reference": {"message_id": message_id, "fail_if_not_exists": False},
-            "allowed_mentions": allowed})
+            "allowed_mentions": allowed}).json()
+
+    def message(self, message_id):
+        return self._call("GET", "/channels/%s/messages/%s" % (self.channel, message_id)).json()
+
+    def reaction_users(self, message_id, emoji):
+        e = urllib.parse.quote(emoji)
+        return self._call("GET", "/channels/%s/messages/%s/reactions/%s?limit=100" % (self.channel, message_id, e)).json()
+
+    def edit(self, message_id, text):
+        self._call("PATCH", "/channels/%s/messages/%s" % (self.channel, message_id),
+                   json={"content": text[:1900], "allowed_mentions": {"parse": []}})

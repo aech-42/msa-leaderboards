@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from msabot.config import Config
 from msabot.handler import Handler
-from msabot.parse import ParseError, parse_caption
+from msabot.parse import ParseError, fmt_cs, parse_caption
 from msabot.site import Site
 from msabot.verify import verify
 
@@ -47,6 +47,15 @@ class FakeSite(Site):
         self.rows.append({"name": name, "track": track, "vehicle": vehicle, "cs": cs, "kind": kind,
                           "online": on, "perks": pk})
         return True
+
+    def delete_time(self, name, track, vehicle, cs, kind="ta", on=None, pk=None):
+        for i in range(len(self.rows) - 1, -1, -1):
+            r = self.rows[i]
+            if (r["name"], r["track"], r["vehicle"], r["cs"], r["kind"]) == (name, track, vehicle, cs, kind) \
+                    and (kind != "r" or (r["online"], r["perks"]) == (on, pk)):
+                del self.rows[i]
+                return 1
+        return 0
 
 
 def make(**env):
@@ -98,9 +107,10 @@ def test_end_to_end():
     # same or slower time for the same driver is not added
     again = h.handle(1, cap.replace("0:49.99", "0:50.50"), [screenshot([("WELCOME TO THE NEIGHBOURHOOD", 56), ("0:50.50", 50)])])
     assert not again.ok and "already has" in again.text and len(site.rows) == 1
+    assert "```" in again.text and "0:49.99" in again.text and "Numinexx" in again.text and ">" in again.text, again.text
     # a faster time replaces it (the site keeps the best)
     faster = h.handle(1, cap.replace("0:49.99", "0:48.10"), [screenshot([("WELCOME TO THE NEIGHBOURHOOD", 56), ("Numinexx 0:48.10", 50)])])
-    assert faster.ok and "was 0:49.99" in faster.text and len(site.rows) == 2
+    assert faster.ok and "was 0:49.99" in faster.text and "onto Route 666" in faster.text and len(site.rows) == 2
     # the picture does not show the typed time: nothing is added
     n = len(site.rows)
     bad = h.handle(2, "Another | Up in Smoke | Chopper | 1:02.11", [screenshot([("UP IN SMOKE", 56), ("0:59.00", 50)])])
@@ -124,8 +134,13 @@ def test_race_end_to_end():
     assert site.rows[-1]["kind"] == "r" and site.rows[-1]["online"] == "Y" and site.rows[-1]["perks"] == "Y"
     assert "2:04.96" in r.text and "```" in r.text, r.text
     # a time attack caption without race words still works and does not touch the race board
-    no_mode = h.handle(2, "Numinexx | Up in Smoke | Super Car | 2:04.96 | race", [img])
-    assert not no_mode.ok and "Online or Offline" in no_mode.text
+    no_mode = h.handle(2, "Tessa | Up in Smoke | Super Car | 2:04.96 | race", [img])
+    assert no_mode.ok and "Online, with perks" in no_mode.text, no_mode.text  # not said: online, with perks
+    assert site.rows[-1]["online"] == "Y" and site.rows[-1]["perks"] == "Y"
+    # a plain time attack caption on a RACE RESULTS screen is taken as a 3-lap time (online, with perks)
+    plain = h.handle(4, "Zed | Up in Smoke | Super Car | 2:04.96", [img])
+    assert plain.ok and site.rows[-1]["kind"] == "r" and site.rows[-1]["name"] == "Zed", plain.text
+    assert "Online, with perks" in plain.text
     # wrong time on the screen: nothing added
     n = len(site.rows)
     bad = h.handle(3, cap.replace("2:04.96", "2:03.00").replace("Numinexx", "Other"), [img])
@@ -152,6 +167,80 @@ def test_hardcore():
     assert "Welcome to the Neighbourhood" in r.text and "2:33.10" in r.text and "```" in r.text, r.text
     again = h.handle(1, "NPCtopic | Welcome to the Neighbourhood | hardcore | 2:40.00", [img])
     assert not again.ok and "already has" in again.text
+
+
+def test_links():
+    h, site = make(SITE_URL="https://example.github.io")
+    h.site = site
+    site.data = lambda: (CORE, json.load(open(os.path.join(SITE_DIR, "boards.json"))))
+    p = parse_caption("Zed | Road Warriors | Big Rig | 1:02.11", T, V)
+    assert h._link(p) == "\n[Open the Big Rig on Road Warriors leaderboard on Route 666](<https://example.github.io/#tracks/14/12>)", h._link(p)
+    p = parse_caption("Zed | Road Warriors | Big Rig | 2:51.69 | race | offline | no perks", T, V)
+    assert "#races/14/NN" in h._link(p)
+    p = parse_caption("Zed | Road Warriors | hardcore | 2:29.93", T, V)
+    assert "#hardcore/14" in h._link(p)
+    assert make()[0]._link(p) == ""  # a local folder has no web address
+
+
+def test_top_ten_reaction():
+    from datetime import datetime, timezone
+    from msabot import once
+    h, site = make()
+    # a time that would be 2nd on the board gets the 2 reaction
+    board = site.board(1, 7)
+    target = board[1][1] - 1  # one hundredth faster than the current 2nd
+    cap = "Zed | Welcome to the Neighbourhood | Rally Car | %s" % fmt_cs(target)
+    img = screenshot([("WELCOME TO THE NEIGHBOURHOOD", 56), ("Zed   %s" % fmt_cs(target), 50)])
+    api = FakeAPI([msg("1", 5, cap, "u1")], {"u1": img})
+    assert once.run(h.cfg, api, h) == 1
+    marks = [l[2] for l in api.log if l[0] == "react" and l[1] == "1"]
+    assert "✅" in marks and "2️⃣" in marks, marks
+    # a time outside the top ten gets only the tick
+    slow = board[30][1] + 1
+    cap2 = "Yan | Welcome to the Neighbourhood | Rally Car | %s" % fmt_cs(slow)
+    img2 = screenshot([("WELCOME TO THE NEIGHBOURHOOD", 56), ("Yan   %s" % fmt_cs(slow), 50)])
+    api2 = FakeAPI([msg("2", 6, cap2, "u2")], {"u2": img2})
+    assert once.run(h.cfg, api2, h) == 1
+    marks2 = [l[2] for l in api2.log if l[0] == "react" and l[1] == "2"]
+    assert "✅" in marks2 and not any(m in once.NUMBERS for m in marks2), marks2
+
+
+def test_incomplete_posts_are_silent():
+    from msabot import once
+    h, site = make()
+    pic = screenshot([("UP IN SMOKE", 56), ("Zed   1:02.11", 50)])
+    msgs = [msg("1", 21, "", "p"),                                   # a picture on its own
+            msg("2", 22, "check this out", "p"),                     # chat
+            msg("3", 23, "Zed | Up in Smoke", "p"),                  # some of the info
+            msg("4", 24, "Zed | Up in Smoke | 1:02.11", "p"),        # no vehicle
+            msg("5", 25, "Zed | Up in Smoke | Chopper | 9:59.99", "p"),   # complete but wrong: gets an answer
+            msg("6", 26, "Zed | Up in Smoke | Chopper | 1:02.11", "p")]  # complete
+    api = FakeAPI(msgs, {"p": pic})
+    check = once.incomplete_check(site)
+    assert [m["id"] for m in once.pending(msgs, __import__("time").time(), None, check)] == ["5", "6"]
+    assert once.run(h.cfg, api, h) == 2
+    touched = {l[1] for l in api.log}
+    assert touched == {"5", "6"}, touched   # nothing at all was done for 1 to 4
+    assert len(site.rows) == 1
+
+
+def test_track_nicknames():
+    cases = {"waves": "Waves of Mutilation", "cock of the bay": "Dock of the Bay", "shit shape": "Ship Shape",
+             "retail": "Retail Therapy", "retail theropy": "Retail Therapy", "suburban": "Suburban Shakedown",
+             "subhuman shitclown": "Suburban Shakedown", "Welcome": "Welcome to the Neighbourhood",
+             "road warriors": "Road Warriors"}
+    for said, track in cases.items():
+        p = parse_caption("Zed | %s | Chopper | 1:02.11" % said, T, V)
+        assert p["track_name"] == track, (said, p)
+    # a full track name wins over a nickname, so a driver called Smoke can post on Baked
+    assert parse_caption("Smoke | Baked | Chopper | 1:02.11", T, V)["track_name"] == "Baked"
+    # words that fit two tracks are not guessed
+    try:
+        parse_caption("Zed | bridge | Chopper | 1:02.11", T, V)
+        raise AssertionError("bridge should not match")
+    except ParseError:
+        pass
+    assert parse_caption("Zed | Baked | rig | 1:02.11", T, V)["vehicle_name"] == "Big Rig"
 
 
 def test_rate_limit():
@@ -197,6 +286,20 @@ class FakeAPI:
         self.log.append(("reply", mid, text))
         if ping:
             self.log.append(("ping", mid, ping))
+        self.sent = getattr(self, "sent", 0) + 1
+        return {"id": "r%d" % self.sent}
+
+    def message(self, mid):
+        return next(m for m in self.msgs if m["id"] == mid)
+
+    def reaction_users(self, mid, emoji):
+        return [{"id": str(u)} for u in getattr(self, "who", [])]
+
+    def edit(self, mid, text):
+        self.log.append(("edit", mid, text))
+        for m in self.msgs:
+            if m["id"] == mid:
+                m["content"] = text
 
 
 def msg(mid, uid, content, url=None, minutes_ago=3, bot=False, reactions=None):
@@ -226,7 +329,7 @@ def test_once_polling():
     n = once.run(h.cfg, api, h)
     assert n == 2, api.log
     replies = {l[1]: l[2] for l in api.log if l[0] == "reply"}
-    assert "Added **0:49.99**" in replies["1"] and "nothing was added" in replies["2"] and "Route 666 times bot" in replies["6"]
+    assert "Added time **0:49.99**" in replies["1"] and "nothing was added" in replies["2"] and "Route 666 times bot" in replies["6"]
     assert len(site.rows) == 1
     marks = {(l[1], l[2]) for l in api.log if l[0] == "react"}
     assert ("1", "✅") in marks and ("2", "❌") in marks
@@ -241,6 +344,118 @@ def test_once_polling():
     h.verify = boom
     assert once.run(h.cfg, api2, h, log=lambda *a: None) == 1
     assert ("react", "9", "⚠️") in api2.log and len(site.rows) == 1
+
+
+def test_delete_with_the_bin():
+    from msabot import once
+    h, site = make(DELETE_SECRET="phrase")
+    good = screenshot([("WELCOME TO THE NEIGHBOURHOOD", 56), ("Numinexx 0:49.99", 50)])
+    msgs = [msg("1", 11, "Numinexx | Welcome to the Neighbourhood | Rally Car | 0:49.99", "u1")]
+    api = FakeAPI(msgs, {"u1": good})
+    assert once.run(h.cfg, api, h) == 1 and len(site.rows) == 1
+    reply = next(l[2] for l in api.log if l[0] == "reply")
+    assert "React with 🗑️" in reply
+    assert ("react", "r1", "🗑️") in api.log  # the bot puts the bin button on its own reply
+    # the reply is now a message in the channel; the bot's own bin is the only reaction: nothing happens
+    msgs.append({"id": "r1", "timestamp": msgs[0]["timestamp"], "content": reply, "author": {"id": "999", "bot": True},
+                 "message_reference": {"message_id": "1"}, "attachments": [],
+                 "reactions": [{"emoji": {"name": "🗑️"}, "me": True, "count": 1}]})
+    now = __import__("time").time()
+    assert once.delete_requests(api, msgs, "999", now) == []
+    # somebody else presses it: ignored
+    msgs[-1]["reactions"][0]["count"] = 2
+    api.who = [999, 42]
+    assert once.delete_requests(api, msgs, "999", now) == [] and len(site.rows) == 1
+    # the person who posted it presses it: removed, and the reply is changed
+    api.who = [999, 11]
+    assert len(once.delete_requests(api, msgs, "999", now)) == 1
+    api.msgs = msgs
+    once.run(h.cfg, api, h)
+    assert site.rows == [], site.rows
+    assert msgs[-1]["content"].startswith("Removed the time **0:49.99** for **Numinexx**"), msgs[-1]["content"]
+    # a second run does nothing more
+    assert once.delete_requests(api, msgs, "999", now) == []
+    # without DELETE_SECRET the bot offers no bin
+    h2, site2 = make()
+    api2 = FakeAPI([msg("1", 11, "Numinexx | Welcome to the Neighbourhood | Rally Car | 0:49.99", "u1")], {"u1": good})
+    once.run(h2.cfg, api2, h2)
+    assert "🗑️" not in next(l[2] for l in api2.log if l[0] == "reply")
+    # a time that was filed as a race time by default is taken back from the race board
+    h.verify = lambda data, cs, track, name, kind, mode: type("R", (), dict(ok=(kind in ("r", "rr")), time_found=True,
+                                                                               context_found=True, notes=[]))()
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [good])
+    assert r.ok and site.rows[-1]["kind"] == "r"
+    site.rows.clear()
+    # the driver's time attack time is faster than a 3-lap time, but a RACE RESULTS screen is still taken as a race
+    site.rows.append({"name": "Zed", "track": 24, "vehicle": 9, "cs": 5600, "kind": "ta", "online": None, "perks": None})
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [good])
+    assert r.ok and site.rows[-1]["kind"] == "r", r.text
+    site.rows.pop()
+    h.verify = lambda data, cs, track, name, kind, mode: type("R", (), dict(ok=False, time_found=True, context_found=False, notes=[]))()
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [good])
+    assert not r.ok
+    site.rows.append({"name": "Zed", "track": 24, "vehicle": 9, "cs": 5600, "kind": "ta", "online": None, "perks": None})
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [good])
+    assert not r.ok and "already has" in r.text   # not a race screen: the usual refusal
+    site.rows.clear()
+    h.verify = lambda data, cs, track, name, kind, mode: type("R", (), dict(ok=(kind in ("r", "rr")), time_found=True,
+                                                                               context_found=True, notes=[]))()
+    h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [good])
+    assert "Removed" in h.remove("Zed | Up in Smoke | Super Car | 2:04.96", assumed_race=True) and site.rows == []
+
+
+def test_record_lines():
+    h, site = make()
+    img = screenshot([("UP IN SMOKE", 56), ("Zed 2:04.96", 50)])
+    h.verify = lambda *a, **k: type("R", (), dict(ok=True, time_found=True, context_found=True, notes=[]))()
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [img])
+    assert "WR, Super Car on Up in Smoke:** 0:51.22 by **elbrawlito13**" in r.text, r.text
+    r = h.handle(1, "Zed | Up in Smoke | Chopper | 0:30.00", [img])
+    assert "that's your time!" in r.text
+    r = h.handle(2, "Amy | Up in Smoke | Super Car | 2:04.96 | race | online | perks", [img])
+    assert "WR on this 3-lap board:**" in r.text and "WR in a Super Car" in r.text or "(Super Car)" in r.text or "WR on this 3-lap" in r.text
+    h.verify = lambda data, cs, track, name, kind, mode: type("R", (), dict(ok=(kind != "rr"), time_found=True, context_found=True, notes=[]))()
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [img])  # refused: still shows the record
+    assert not r.ok and "WR, Super Car on Up in Smoke" in r.text
+    r = h.handle(3, "Bob | Welcome to the Neighbourhood | hardcore | 2:33.10", [img])
+    assert "Hardcore WR, Welcome to the Neighbourhood:** 2:29.93" in r.text
+
+
+def test_hardcore_screen_is_not_a_race():
+    from msabot.verify import npc_count
+    assert npc_count("1 Mash 2:29.15 2 Howitzer 2:45.49 3 Flameboy 4 Eight-Bit 5 Lucky 6 Vigilante") >= 3
+    assert npc_count("1 Numinexx 2:04.96 2 PAULOBAROCA 3 babsodus 4 hafa_dude") == 0
+    h, site = make()
+    hard = screenshot([("RACE RESULTS", 56), ("1   Mash     2:29.15", 40), ("2   Howitzer   2:45.49", 40),
+                       ("3   Flameboy   2:46.32", 40), ("4   Eight-Bit   2:48.47", 40), ("5   Vigilante   2:50.47", 40)])
+    r = h.handle(1, "MrMagic6064 | Up in Smoke | Super Car | 2:29.15", [hard])
+    assert not r.ok and "Hardcore" in r.text and site.rows == [], r.text
+    # an ordinary race results screen is still taken as a race
+    race = screenshot([("RACE RESULTS", 56), ("1   Numinexx     2:04.96", 40), ("2   babsodus   2:45.28", 40)])
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [race])
+    assert r.ok and site.rows[-1]["kind"] == "r", r.text
+    # saying hardcore in the caption works on that screen
+    r = h.handle(2, "MrMagic6064 | Up in Smoke | hardcore | 2:29.15", [hard])
+    assert r.ok and site.rows[-1]["kind"] == "h", r.text
+
+
+def test_slash_only_switch():
+    import time
+    from msabot import once
+    from msabot.config import Config
+    assert Config({"SLASH_ONLY": "true"}).slash_only and not Config({}).slash_only and not Config({"SLASH_ONLY": "false"}).slash_only
+    msgs = [msg("1", 11, "Numinexx | Welcome to the Neighbourhood | Rally Car | 0:49.99", "u1"), msg("2", 12, "!route666")]
+    assert [m["id"] for m in once.pending(msgs, time.time())] == ["1", "2"]
+    assert [m["id"] for m in once.pending(msgs, time.time(), slash_only=True)] == ["2"]  # screenshots ignored, help still answered
+    h, site = make(SLASH_ONLY="true")
+    api = FakeAPI(msgs, {"u1": screenshot([("WELCOME TO THE NEIGHBOURHOOD", 56), ("Numinexx 0:49.99", 50)])})
+    once.run(h.cfg, api, h)
+    assert site.rows == [] and any("/addtime" in l[2] for l in api.log if l[0] == "reply")
+    # a slash post is still handled
+    m = msg("3", 999, once.SLASH_PREFIX + "Zed | Up in Smoke | Chopper | 1:02.11\n⏳", None, bot=True)
+    m["embeds"] = [{"image": {"url": "u1"}}]
+    m["interaction_metadata"] = {"user": {"id": "77"}}
+    assert [x["id"] for x in once.pending([m], time.time(), "999", None, True)] == ["3"]
 
 
 def test_slash_posts():

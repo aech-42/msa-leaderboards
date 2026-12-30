@@ -19,9 +19,9 @@ For a hardcore time add `hardcore` (no vehicle needed):
 
     YourName | Track | hardcore | 2:29.93
 
-The bot only adds a time when it can see that exact time in the picture, on the
-right row (next to your name), on the right track. If it is not sure it adds
-nothing and says why. `!route666` or `!help` shows the instructions.
+The bot only adds a time when it can see that exact time in the picture together with
+the track name (or the RACE RESULTS title). The driver name you type does not have to
+match the name on the screen. If it is not sure it adds nothing and says why. `!route666` or `!help` shows the instructions.
 
 What it reads: the in-game HUD "Vehicle Best", the Time Attack event list, and 3-lap
 race results screens (a screenshot works best; a straight photo of the TV can work).
@@ -46,8 +46,8 @@ The vehicle comes from the caption, vehicle icons are not checked.
    about every 5 minutes.
 
 Optional repo **Variables**: `MAX_PER_HOUR` (default 6 per person), `VERIFY_MODE`
-(`strict` is the default; `time_only` accepts the time without the track or name check,
-not recommended), `TIMES_BOT_ENABLED=false` to switch it off.
+(`any_name` is the default; `strict` also needs the time on the typed name's row;
+`time_only` accepts the time with no other check, not recommended), `TIMES_BOT_ENABLED=false` to switch it off.
 
 ## Slash commands (/addtime)
 
@@ -77,6 +77,22 @@ Setup (once):
 
 Notes: the command only works in the channel(s) in `ALLOWED_CHANNELS`. The result still arrives after the
 normal 5 to 20 minute wait, and the post shows an hourglass until then. Captioned screenshots keep working.
+
+## Faster, more reliable replies (optional, recommended)
+
+GitHub's own 5-minute schedule is often very late, or skipped for a long time. The Worker can start the
+bot itself instead:
+
+1. GitHub > your profile picture > Settings > Developer settings > Personal access tokens > **Fine-grained tokens**
+   > Generate new token. Resource owner: your organization (msroute666). Repository access: only the site repo.
+   Permissions: **Actions: Read and write** (nothing else). Copy the token.
+2. Cloudflare > your Worker > Settings > Variables and Secrets > add a **Secret** `GITHUB_TOKEN` (the token) and
+   a **Text** variable `GITHUB_REPO` = `msroute666/msroute666.github.io`. Deploy.
+3. Worker > Settings > Triggers > **Cron Triggers** > Add > `*/5 * * * *`.
+
+Then every `/addtime` starts the bot straight away (a reply in about a minute), and the Worker also starts it
+every 5 minutes for ordinary screenshot posts. Keep the token secret, and if it leaks, delete it in GitHub.
+If your organization asks for approval of fine-grained tokens, approve it under the organization's settings.
 
 ## More than one server
 
@@ -111,3 +127,17 @@ for that channel and carries on with the others.
     pip install -r requirements.txt
     apt install tesseract-ocr
     python3 tests/test_bot.py
+
+## Taking a time back (the 🗑️ button)
+
+After the bot adds a time, its reply says "Wrong time? React with 🗑️ under this message to remove it", and the bot puts a 🗑️ on the reply for you to click. Only the person who posted the time can use it, and it removes only that one time (any earlier time of theirs stays).
+
+One-off setup:
+1. In Supabase open **SQL Editor > New query**, paste `bot/delete_times.sql`, change the phrase on the line marked CHANGE ME to a long random one, and press **Run**.
+2. In GitHub add a repository secret called `DELETE_SECRET` with the same phrase (Settings > Secrets and variables > Actions).
+
+If `DELETE_SECRET` isn't set, the bot works as before and offers no 🗑️. Keep the phrase private: anyone who has it can remove added times.
+
+## Slash commands only
+
+To accept times only through `/addtime` (and ignore plain screenshot posts), add a repository **variable** (not a secret) in GitHub: Settings > Secrets and variables > Actions > **Variables** tab > New repository variable, name `SLASH_ONLY`, value `true`. Set it to `false` or delete it to allow caption posts again. Posts ignored this way get no reply or reaction.

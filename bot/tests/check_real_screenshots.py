@@ -2,7 +2,7 @@
 # Needs the file names used below; skip this if you don't have them.
 import os,sys,time;sys.path.insert(0,'/home/claude/bot')
 from msabot import verify as V
-U='os.environ.get("SAMPLES","/mnt/user-data/uploads")+"/"'
+U=os.environ.get('SAMPLES','/mnt/user-data/uploads')+'/'
 cases=[
 ('hud','58db8392-image.png',4824,'Baked','Mr_Nimrod','ta',True),
 ('hud session (wrong)','58db8392-image.png',4907,'Baked','Mr_Nimrod','ta',False),
@@ -23,9 +23,11 @@ cases=[
 ('race clean','282cbbae-image.png',12496,'Mainlining','BelkaBerserk','r',True),
 ('race clean wrong time','282cbbae-image.png',12497,'Mainlining','BelkaBerserk','r',False),
 ]
+MODE=os.environ.get('MODE','any_name')
 bad=0
 for lab,f,cs,tr,nm,kind,exp in cases:
-    t=time.time();r=V.verify(open(U+f,'rb').read(),cs,tr,nm,kind)
+    t=time.time();r=V.verify(open(U+f,'rb').read(),cs,tr,nm,kind,MODE)
+    if MODE=='any_name' and ('wrong name' in lab or 'swapped' in lab): exp=True  # the typed name does not have to match
     ok=r.ok==exp;bad+=not ok
     print('PASS' if ok else 'FAIL',lab,'ok=',r.ok,'| time',r.time_found,'ctx',r.context_found,'how',r.how,round(time.time()-t,1),'s')
 print('failures',bad)

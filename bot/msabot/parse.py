@@ -130,6 +130,9 @@ def parse_caption(text, tracks, vehicles):
         raise ParseError("That time looks out of range (between 0:30.00 and 60:00.00).")
 
     rest = TIME_RE.sub(" | ", text)
+    # "babes of mutilation", "babes of multiplication", "babes of anything" and plain "babes" all mean Waves of Mutilation
+    if "Waves of Mutilation" in tracks:
+        rest = re.sub(r"\bbabes?\b(\s+of\s+\w+)?", "Waves of Mutilation", rest, flags=re.I)
     rest = re.sub(r"(^|[|;,\n])\s*(my\s+)?(driver\s+name|name|driver|psn|gamertag|username)\s*(is\s+|:|=)\s*", r"\1 ", rest, flags=re.I)
     raw = re.findall(r"[^\s|;,]+|[|;,]", rest)
     tokens = []  # (original, key or None for separators)

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from . import board as boardmod
 from .parse import ParseError, fmt_cs, parse_caption
+from .verify_consts import NPC_MIN
 
 
 def default_verify(*args, **kwargs):
@@ -125,6 +126,7 @@ class Handler:
         # online, with perks, unless the caption says otherwise.
         kinds = ["rr"] if refuse else [p["kind"]] + (["r"] if p["kind"] == "ta" else [])
         best, first_best = None, None
+        orig_kind, npcs = p["kind"], 0
         for kind in kinds:
             best = None
             for data in images[:3]:
@@ -133,6 +135,12 @@ class Handler:
                     best = r
                 if r.ok:
                     break
+            npcs = max(npcs, getattr(best, "npcs", 0))
+            if orig_kind == "ta" and npcs >= NPC_MIN:
+                # the usual Hardcore opponents are listed: this is not a 3-lap race, so don't file it as one
+                return Reply(False, "This looks like a **Hardcore** results screen (it lists the usual Hardcore "
+                             "opponents), not a 3-lap race or a time attack, so I haven't added anything. Post it again "
+                             "with the word **hardcore** in the caption, like `Name | Track | hardcore | %s`." % fmt_cs(p["cs"]))
             if first_best is None:
                 first_best = best
             if best.ok:

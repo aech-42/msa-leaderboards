@@ -24,6 +24,23 @@ LOOSE_TIME = re.compile(r"(?<!\d)(\d{1,3})\s*[:;]?\s*(\d{2})\s*[.,:;]?\s*(\d{2})
 PLACEHOLDER = re.compile(r"disqualif|dnf|no\s*time\s*set|retired|did\s*not", re.I)
 
 
+# The computer-controlled drivers on a single-player Hardcore results screen. The player is always
+# Mash, Tyler or Big Dog. Online and offline 3-lap races never list these names.
+NPC_NAMES = ["Howitzer", "Flameboy", "Eight-Bit", "Lucky", "Vigilante", "Chronic", "Big Blue", "Memphis Red",
+             "Dynamo", "Piper", "Kookaburra", "Casket Dan", "Ratfood", "Bueno"]
+from .verify_consts import NPC_MIN  # noqa: E402
+
+
+def npc_count(text):
+    nt = _norm(text)
+    n = 0
+    for name in NPC_NAMES:
+        k = _norm(name)
+        if k in nt or (fuzz is not None and len(k) >= 8 and fuzz.partial_ratio(k, nt) >= 90):
+            n += 1
+    return n
+
+
 @dataclass
 class VerifyResult:
     ok: bool
@@ -31,6 +48,7 @@ class VerifyResult:
     context_found: bool = False   # track name, or RACE RESULTS for a race
     tied: bool = False            # time tied to the typed name, or to Vehicle Best
     how: str = ""
+    npcs: int = 0                 # how many Hardcore opponent names were read on the screen
     notes: list = field(default_factory=list)
 
 
@@ -156,7 +174,9 @@ def evaluate(words, width, cs, track_name, name, kind):
     ph = phrases(words)
     text = " ".join(p.text for p in ph)
     tf = cs in times_in(text)
-    if kind == "rr":  # the RACE RESULTS title itself must be on screen (a track name alone isn't enough)
+    if kind == "h":  # a Hardcore results screen only says RACE RESULTS at the top
+        ctx = has_phrase(text, "race results", 85) or has_phrase(text, track_name, 88)
+    elif kind == "rr":  # the RACE RESULTS title itself must be on screen (a track name alone isn't enough)
         ctx = has_phrase(text, "race results", 85)
     elif kind == "r":
         ctx = has_phrase(text, "race results", 85) or has_phrase(text, track_name, 88)
@@ -243,6 +263,7 @@ def verify(data, cs, track_name, name, kind="ta", mode="any_name", ocr=None):
             except Exception:
                 continue
             tf, ctx, how = evaluate(words, im.size[0], cs, track_name, name, kind)
+            res.npcs = max(res.npcs, npc_count(" ".join(w["text"] for w in words)))
             res.time_found |= tf
             res.context_found |= ctx
             if how and not res.tied:

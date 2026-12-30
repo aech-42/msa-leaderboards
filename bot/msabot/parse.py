@@ -17,10 +17,55 @@ TIME_RE = re.compile(r"(?<![\d:.])(\d{1,3}):([0-5]\d)[.,:](\d{2})(?!\d)")
 SHORT_RE = re.compile(r"(?<![\d:.])([3-5]\d)[.,](\d{2})(?!\d)")
 MIN_CS, MAX_CS, CAP_CS = 3000, 360000, 59999
 
+# Nicknames, short forms and the usual misspellings for tracks. Only used when the full track name isn't in the
+# message, so a driver called "Smoke" posting on Baked is not confused. Left out on purpose: words that would match
+# two tracks ("bridge", "end", "high", "war").
+TRACK_ALIASES = {
+    "Welcome to the Neighbourhood": ["neighbourhood", "neighborhood", "neighbourhod", "welcome", "wttn", "neighbour"],
+    "Bridge to Nowhere": ["nowhere", "btn", "bridge to no where"],
+    "Off the Rails": ["rails", "otr", "off rails"],
+    "City Limits": ["city", "limits", "citylimit"],
+    "Dock of the Bay": ["dock", "docks", "dotb", "cock of the bay", "dock of bay"],
+    "Baked": ["bake"],
+    "Maul Rats": ["maul", "rats", "mall rats", "mall rat", "maulrat"],
+    "Aces High": ["aces", "ace high"],
+    "Buena Vista": ["buena", "vista"],
+    "Rubbernecking": ["rubber", "rubber necking", "rubbernecker", "rubbernecking"],
+    "Credit Crunch": ["credit", "crunch"],
+    "Rising Damp": ["rising", "damp"],
+    "Mile High Club": ["mile", "mhc", "mile high"],
+    "Road Warriors": ["road", "warriors", "warrior", "road warrior"],
+    "Pier Pressure": ["pier", "pier pressue"],
+    "Ship Shape": ["ship", "shit shape", "shipshape"],
+    "Wargames": ["war games", "wargame", "war game"],
+    "Waves of Mutilation": ["waves", "mutilation", "wom", "wave of mutilation", "waves of mutilatin"],
+    "Suburban Shakedown": ["suburban", "shakedown", "subhuman shitclown", "subhuman", "shitclown", "sub shakedown"],
+    "Terminal Velocity": ["terminal", "velocity"],
+    "Retail Therapy": ["retail", "retail theropy", "retail therapy", "therapy", "theropy"],
+    "End of the Line": ["eotl", "end of line", "the line"],
+    "A Bridge Too Far": ["bridge too far", "btf", "bridge 2 far", "too far"],
+    "Up in Smoke": ["smoke", "uis", "up n smoke"],
+    "The End is Nigh": ["nigh", "end is nigh", "the end is near", "teein"],
+    "Financial Ruin": ["financial", "ruin", "finacial ruin"],
+    "High Way": ["highway", "hiway"],
+    "Car Go": ["cargo", "car go"],
+    "Double-Decker": ["double decker", "decker", "doubledecker", "double deck"],
+    "Sea Spray": ["spray", "seaspray"],
+    "Coach Party": ["coach", "coachparty"],
+    "Mainlining": ["mainline", "main lining", "main line"],
+    "Falling Down": ["falling", "fall down"],
+    "Jailhouse Rock": ["jailhouse", "jail house", "jail", "jhr"],
+    "Lunatics Unite": ["lunatics", "lunatic", "lunatic unite"],
+}
+
 VEHICLE_ALIASES = {
     "dirtbike": "Dirt Bike", "bike": None, "superbike": "Superbike", "mudplugger": "Mudplugger",
     "rally": "Rally Car", "muscle": "Muscle Car", "supercar": "Super Car", "monster": "Monster Truck",
     "bigrig": "Big Rig", "racingtruck": "Racing Truck", "supermini": "Supermini",
+    "rig": "Big Rig", "plugger": "Mudplugger", "mud": "Mudplugger", "mt": "Monster Truck", "truck": None,
+    "rc": "Racing Truck", "sb": "Superbike", "db": "Dirt Bike", "mini": "Supermini", "quad": "ATV",
+    "choppa": "Chopper", "muscles": "Muscle Car", "rallycar": "Rally Car", "musclecar": "Muscle Car",
+    "monstertruck": "Monster Truck", "dirt": "Dirt Bike",
 }
 
 
@@ -94,7 +139,6 @@ def parse_caption(text, tracks, vehicles):
         else:
             tokens.append((t, _key(t)))
 
-    track_table = [(i, _phrase_keys(n)) for i, n in enumerate(tracks)]
     veh_table = []
     for i, n in enumerate(vehicles):
         keys = {_key(n)}
@@ -103,18 +147,29 @@ def parse_caption(text, tracks, vehicles):
         if target in vehicles:
             veh_table[vehicles.index(target)][1].add(alias)
 
-    cands = _candidates(tokens, track_table, "track") + _candidates(tokens, veh_table, "vehicle")
-    cands.sort(key=lambda c: (-(c[1] - c[0]), c[0]))
-    chosen, used = [], set()
-    for st, en, kind, idx in cands:
-        span = set(range(st, en))
-        if span & used:
-            same_len = [c for c in chosen if set(range(c[0], c[1])) & span and (c[1] - c[0]) == (en - st)]
-            if same_len and (kind, idx) != (same_len[0][2], same_len[0][3]):
-                raise ParseError("I can't tell which track and vehicle you mean. " + USAGE)
-            continue
-        chosen.append((st, en, kind, idx))
-        used |= span
+    def pick(use_aliases):
+        track_table = [(i, _phrase_keys(n)) for i, n in enumerate(tracks)]
+        if use_aliases:
+            for i, n in enumerate(tracks):
+                for alias in TRACK_ALIASES.get(n, []):
+                    track_table[i][1].add(_key(alias))
+        cands = _candidates(tokens, track_table, "track") + _candidates(tokens, veh_table, "vehicle")
+        cands.sort(key=lambda c: (-(c[1] - c[0]), c[0]))
+        chosen, used = [], set()
+        for st, en, kind, idx in cands:
+            span = set(range(st, en))
+            if span & used:
+                same_len = [c for c in chosen if set(range(c[0], c[1])) & span and (c[1] - c[0]) == (en - st)]
+                if same_len and (kind, idx) != (same_len[0][2], same_len[0][3]):
+                    raise ParseError("I can't tell which track and vehicle you mean. " + USAGE)
+                continue
+            chosen.append((st, en, kind, idx))
+            used |= span
+        return chosen, used
+
+    chosen, used = pick(False)
+    if not {c[3] for c in chosen if c[2] == "track"}:
+        chosen, used = pick(True)  # no full track name in the message: try nicknames and misspellings
     t_hits = {c[3] for c in chosen if c[2] == "track"}
     v_hits = {c[3] for c in chosen if c[2] == "vehicle"}
     if not t_hits:

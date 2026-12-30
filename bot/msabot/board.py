@@ -24,5 +24,5 @@ def mini_board(board, name, cs, track_name, vehicle_name, overall_rank=None, win
     head = "%s · %s" % (track_name, vehicle_name) if vehicle_name else track_name
     out = "**%s** — #%d of %d\n```\n%s\n```" % (head, idx + 1, total, "\n".join(rows))
     if overall_rank:
-        out += "\nAny vehicle on this track: #%d of %d" % overall_rank
+        out += "\nAcross all vehicles on this track (each driver's best time in any vehicle): **%s** is #%d of %d drivers." % ((name,) + tuple(overall_rank))
     return out

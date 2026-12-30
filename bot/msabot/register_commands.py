@@ -22,10 +22,10 @@ def build(vehicles):
     driver = _opt("driver", "Your driver name, as it should appear on Route 666", 3, min_length=2, max_length=40)
     track = _opt("track", "Start typing the track name", 3, autocomplete=True)
     veh = _opt("vehicle", "The vehicle you drove", 3, choices=[{"name": v, "value": v} for v in vehicles])
-    time_ = _opt("time", "Your time, like 0:52.43", 3, min_length=4, max_length=9)
-    mode = _opt("mode", "Online or offline race", 3, choices=[{"name": "Online", "value": "online"},
+    time_ = _opt("time", "Your time, like 0:52.43 or 52.43", 3, min_length=4, max_length=9)
+    mode = _opt("mode", "Online or offline race (default: online)", 3, required=False, choices=[{"name": "Online", "value": "online"},
                                                               {"name": "Offline", "value": "offline"}])
-    perks = _opt("perks", "With or without perks", 3, choices=[{"name": "With perks", "value": "perks"},
+    perks = _opt("perks", "With or without perks (default: with perks)", 3, required=False, choices=[{"name": "With perks", "value": "perks"},
                                                                 {"name": "Without perks", "value": "no perks"}])
     return [{
         "name": CMD, "type": 1,

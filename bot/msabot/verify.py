@@ -156,7 +156,9 @@ def evaluate(words, width, cs, track_name, name, kind):
     ph = phrases(words)
     text = " ".join(p.text for p in ph)
     tf = cs in times_in(text)
-    if kind == "r":
+    if kind == "rr":  # the RACE RESULTS title itself must be on screen (a track name alone isn't enough)
+        ctx = has_phrase(text, "race results", 85)
+    elif kind == "r":
         ctx = has_phrase(text, "race results", 85) or has_phrase(text, track_name, 88)
     else:
         ctx = has_phrase(text, track_name, 88)

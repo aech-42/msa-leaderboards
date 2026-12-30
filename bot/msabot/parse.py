@@ -227,8 +227,10 @@ def parse_caption(text, tracks, vehicles):
     is_race = race or on is not None or pk is not None
     if hc and is_race:
         raise ParseError("Hardcore times and 3-lap race times are separate. Post one type per screenshot.")
-    if is_race and (on is None or pk is None):
-        raise Incomplete(RACE_USAGE)
+    assumed = is_race and (on is None or pk is None)
+    if is_race:
+        on = on or "Y"  # not said: online, with perks (the main 3-lap boards)
+        pk = pk or "Y"
 
     left = []
     for i, (orig, key) in enumerate(tokens):
@@ -270,6 +272,7 @@ def parse_caption(text, tracks, vehicles):
            "track_name": tracks[ti], "vehicle_name": "" if hc else vehicles[vi]}
     if is_race:
         out["on"], out["pk"] = on, pk
+        out["assumed"] = assumed
     return out
 
 

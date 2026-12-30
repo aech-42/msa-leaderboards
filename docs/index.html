@@ -1413,10 +1413,19 @@ function sharedInit(){
   }).catch(function(){});
 }
 function tempMsg(m){try{sessionStorage.setItem('msa-temp-msg',m||'')}catch(e){}}
-function addedItems(){
+function addedItems(all){
   var a=TEMPS.map(function(x){return {k:'ta',x:x,n:R[x.ri]}}).concat(RTEMPS.map(function(x){return {k:'r',x:x,n:x.n}}),HCTEMPS.map(function(x){return {k:'h',x:x,n:x.n}}));
-  var mine=mineGet();a=a.filter(function(it){return mine.indexOf(it.x.id)>-1});
+  if(!all){var mine=mineGet();a=a.filter(function(it){return mine.indexOf(it.x.id)>-1})}
   a.sort(function(p,q){return q.x.a-p.x.a});return a;
+}
+function allAdded(){
+  var items=addedItems(true);
+  var h='<details class="addall" style="margin-top:18px"><summary class="btn" style="display:inline-block;cursor:pointer">All times added on this site, not on joban123\'s ('+items.length+')</summary>';
+  if(!items.length)return h+'<p class="note" style="margin-top:10px">Nobody has added a time that is not on joban123\'s site as of his last update here.</p></details>';
+  h+='<div class="card scroll" style="margin-top:10px"><table><thead><tr><th>Driver</th><th>Type</th><th>Track</th><th>Vehicle</th><th class="num">Time</th><th class="num">Pos</th><th class="num hide-sm">Added</th></tr></thead><tbody>';
+  items.forEach(function(it){var x=it.x;
+    h+='<tr'+FR(Math.round(x.a/1000))+'><td class="name" style="white-space:nowrap">'+(it.k==='ta'?who(x.ri):whoName(x.n))+'</td><td>'+esc(typeLabel(it))+'</td><td>'+esc(TN[x.t-1])+'</td><td class="veh">'+(it.k==='h'?'':vic(x.v-1)+esc(VN[x.v-1]))+'</td><td class="num time">'+fmt(x.cs)+'</td><td class="num">'+(itemPos(it)||'')+'</td><td class="num hide-sm">'+dt(Math.round(x.a/1000))+'</td></tr>'});
+  return h+'</tbody></table></div><p class="note">Every time added through this site by anyone, from the Add Time tab or the Discord bot, that is still not on joban123\'s site. A time disappears from this list when his site is next updated here and has the same time or a faster one for that driver on that board.</p></details>';
 }
 function typeLabel(it){var x=it.x;return it.k==='ta'?'Time attack':it.k==='h'?'Hardcore':'3 laps · '+(x.on==='Y'?'Online':'Offline')+' · '+(x.pk==='Y'?'With perks':'Without perks')}
 function csvCell(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
@@ -1458,14 +1467,14 @@ function addtime(){
    '<label class="grow">Driver<input id="tname" placeholder="Name" autocomplete="off" value="'+nm+'"></label>'+
    '<label>Track<select id="ttrk">'+trackOpts(state.att||state.gt||1)+'</select></label>'+(ty==='h'?'':'<label>Vehicle<select id="tveh">'+opts(VN,state.atv!=null?state.atv:(state.gv==null?'0':state.gv))+'</select></label>')+
    '<label>Time<input id="ttime" placeholder="'+(ty==='r'?'2:19.99':ty==='h'?'2:29.93':'0:52.43')+'" autocomplete="off" style="width:110px" value="'+esc(state.atm||'')+'"></label><button class="btn" id="tadd">Add time</button></div>';
-  var items=addedItems();
+  var items=addedItems(),every=allAdded();
   h+='<h2 class="sec">'+'Your added times'+'</h2>';
-  if(!items.length)return h+'<p class="note">'+'You have not added any times yet.'+'</p>';
+  if(!items.length)return h+'<p class="note">'+'You have not added any times yet.'+'</p>'+every;
   h+='<div class="card scroll"><table><thead><tr><th>Driver</th><th>Type</th><th>Track</th><th>Vehicle</th><th class="num">Time</th><th class="num">Pos</th><th class="num hide-sm">Added</th>'+'<th></th>'+'</tr></thead><tbody>';
   items.forEach(function(it){var x=it.x;
     h+='<tr><td class="name" style="white-space:nowrap">'+(it.k==='ta'?who(x.ri):whoName(x.n))+'</td><td>'+esc(typeLabel(it))+'</td><td>'+esc(TN[x.t-1])+'</td><td class="veh">'+(it.k==='h'?'':vic(x.v-1)+esc(VN[x.v-1]))+'</td><td class="num time">'+fmt(x.cs)+'</td><td class="num">'+(itemPos(it)||'')+'</td><td class="num hide-sm">'+dt(Math.round(x.a/1000))+'</td>'+'<td class="num"><button class="btn" data-tdel="'+x.id+'">Remove</button></td>'+'</tr>'});
   h+='</tbody></table></div><p><button class="btn" id="tcopy">Copy list</button> <button class="btn" id="tdl">Download all as CSV</button></p><p class="note">'+'The CSV has every time you added that is still not on joban123\'s site.'+' Times that have since appeared on his site are left out.</p>';
-  return h;
+  return h+every;
 }
 function finishAdd(ent,msg,old){
   mineAdd(ent.id);

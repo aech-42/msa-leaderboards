@@ -62,8 +62,16 @@ class Handler:
             label = "%s · %s" % (p["track_name"], p["vehicle_name"])
         mine = next((c for n, c in before if n.lower() == p["name"].lower()), None)
         if mine is not None and mine <= p["cs"]:
-            return Reply(False, "**%s** already has **%s** on %s, which is as fast or faster, so I haven't added it." %
-                         (p["name"], fmt_cs(mine), label))
+            text = ("**%s** already has **%s** on %s, which is as fast or faster than **%s**, so I haven't added it.\n" %
+                    (p["name"], fmt_cs(mine), label, fmt_cs(p["cs"])))
+            if p["kind"] == "ta":
+                ov = self.site.overall(p["track"], added)
+                low = p["name"].lower()
+                ov_rank = next(((i + 1, len(ov)) for i, (n, c) in enumerate(ov) if n.lower() == low), None)
+                text += boardmod.mini_board(before, p["name"], mine, p["track_name"], p["vehicle_name"], ov_rank)
+            else:
+                text += boardmod.mini_board(before, p["name"], mine, label, "")
+            return Reply(False, text)
 
         best = None
         for data in images[:3]:

@@ -28,6 +28,9 @@ class Config:
         self.site_url = e.get("SITE_URL", "").rstrip("/")
         self.supabase_url = e.get("SUPABASE_URL", "").rstrip("/")
         self.supabase_key = e.get("SUPABASE_KEY", "")
+        self.delete_secret = e.get("DELETE_SECRET", "")  # optional: switches on the 🗑️ undo
+        # true: only /addtime posts are accepted, screenshots with a typed caption are ignored
+        self.slash_only = e.get("SLASH_ONLY", "").strip().lower() in ("1", "true", "yes", "on")
         self.max_per_hour = int(e.get("MAX_PER_HOUR", "8") or 8)
         self.verify_mode = e.get("VERIFY_MODE", "any_name")
         self.port = int(e.get("PORT", "0") or 0)  # only for hosts that insist on an open port

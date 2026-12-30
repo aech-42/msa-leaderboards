@@ -26,9 +26,11 @@ jobs:
       CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      DELETE_SECRET: ${{ secrets.DELETE_SECRET }}
       SITE_URL: https://${{ github.repository_owner }}.github.io
       MAX_PER_HOUR: ${{ vars.MAX_PER_HOUR || '8' }}
-      VERIFY_MODE: ${{ vars.VERIFY_MODE || 'track_or_name' }}
+      SLASH_ONLY: ${{ vars.SLASH_ONLY || 'false' }}
+      VERIFY_MODE: ${{ vars.VERIFY_MODE || 'any_name' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -21,6 +21,10 @@ HELP = ("**Route 666 times bot**\nPost your in-game screenshot with a caption li
         "or use the **/addtime** command, which asks for each thing in turn (`/addtime timeattack`, `race` or `hardcore`).\n"
         "I check the time is really in the picture, add it to the Route 666 site, and show where it lands. "
         "If I'm not sure, I don't add anything. I look at the channel every few minutes, so replies are not instant.")
+SLASH_HELP = ("**Route 666 times bot**\nUse the **/addtime** command to add a time: `/addtime timeattack`, `race` or "
+              "`hardcore`. It asks for each thing in turn, and you attach your screenshot.\n"
+              "I check the time is really in the picture, add it to the Route 666 site, and show where it lands. "
+              "Plain screenshot posts are not read in this channel. I look at the channel every few minutes, so replies are not instant.")
 
 
 def _ts(m):
@@ -72,7 +76,48 @@ def incomplete_check(site):
     return check
 
 
-def pending(messages, now, bot_id=None, incomplete=None):
+BIN = "🗑️"
+ADDED = "Added time"
+ASSUMED = "_This is a 3-lap race time."
+
+
+def _reply_body(m):
+    c = m.get("content", "")
+    return c.split("> ", 1)[1] if c.startswith("<@") and "> " in c else c
+
+
+def delete_requests(api, msgs, bot_id, now):
+    """Bot replies that say 'Added time' where the person who posted the time has pressed the bin.
+    Returns [(reply_message, caption, assumed_race)]. Only asks Discord who reacted when someone besides the bot did."""
+    out = []
+    by_id = {m["id"]: m for m in msgs}
+    for m in msgs:
+        if str(m.get("author", {}).get("id")) != str(bot_id) or not _reply_body(m).startswith(ADDED):
+            continue
+        if now - _ts(m) > MAX_AGE:
+            continue
+        bin_ = next((r for r in m.get("reactions", []) if r["emoji"].get("name") == BIN), None)
+        if not bin_ or bin_.get("count", 1) <= (1 if bin_.get("me") else 0):
+            continue
+        ref = (m.get("message_reference") or {}).get("message_id")
+        if not ref:
+            continue
+        try:
+            orig = by_id.get(ref) or api.message(ref)
+            sl = slash(orig, bot_id)
+            if sl:
+                owner, caption = sl[0], sl[1]
+            else:
+                owner, caption = int(orig["author"]["id"]), orig.get("content", "")
+            who = {int(u["id"]) for u in api.reaction_users(m["id"], BIN)}
+        except Exception:
+            continue
+        if owner in who:
+            out.append((m, caption, ASSUMED in m.get("content", "")))
+    return out
+
+
+def pending(messages, now, bot_id=None, incomplete=None, slash_only=False):
     """Messages that need attention, oldest first."""
     out = []
     for m in messages:
@@ -84,7 +129,7 @@ def pending(messages, now, bot_id=None, incomplete=None):
             continue
         if m.get("content", "").strip().lower() in HELP_WORDS:
             out.append(m)
-        elif _images(m) and not (incomplete and incomplete(m.get("content", ""))):
+        elif _images(m) and not slash_only and not (incomplete and incomplete(m.get("content", ""))):
             out.append(m)
     return sorted(out, key=_ts)
 
@@ -100,14 +145,27 @@ def run(cfg, api, handler, now=None, log=print):
                 handler.recent.setdefault(int(m["author"]["id"]), []).append(_ts(m))
             elif slash(m, bot_id):
                 handler.recent.setdefault(slash(m, bot_id)[0], []).append(_ts(m))
-    todo = pending(msgs, now, bot_id, incomplete_check(handler.site))
     done = 0
+    if handler.cfg.delete_secret:
+        for rm, caption, assumed in delete_requests(api, msgs, bot_id, now):
+            try:
+                api.edit(rm["id"], "Removing that time…")  # first, so a later run can't do it twice
+                text = handler.remove(caption, assumed)
+            except Exception as e:
+                log("remove failed: %r" % e)
+                text = "I couldn't remove that time just now (%s)." % e
+            try:
+                api.edit(rm["id"], text)
+            except Exception as e:
+                log("edit failed: %r" % e)
+            done += 1
+    todo = pending(msgs, now, bot_id, incomplete_check(handler.site), handler.cfg.slash_only)
     for m in todo:
         mid = m["id"]
         sl = slash(m, bot_id)
         if not sl and m.get("content", "").strip().lower() in HELP_WORDS and not _images(m):
             api.react(mid, "ℹ️")
-            api.reply(mid, HELP)
+            api.reply(mid, SLASH_HELP if handler.cfg.slash_only else HELP)
             continue
         api.react(mid, "⏳")  # claims the message so a later run never handles it twice
         try:
@@ -130,9 +188,14 @@ def run(cfg, api, handler, now=None, log=print):
         except Exception as e:
             log("reaction failed: %r" % e)
         if sl:
-            api.reply(mid, "<@%d> %s" % (sl[0], text), ping=sl[0])
+            sent = api.reply(mid, "<@%d> %s" % (sl[0], text), ping=sl[0])
         else:
-            api.reply(mid, text)
+            sent = api.reply(mid, text)
+        if final == "✅" and handler.cfg.delete_secret and sent:
+            try:
+                api.react(sent["id"], BIN)  # a ready-made button for taking the time back
+            except Exception as e:
+                log("bin reaction failed: %r" % e)
         done += 1
     return done
 
@@ -153,7 +216,10 @@ def main(argv=None):
     for api in apis:
         try:
             if check:
-                total += len(pending(api.messages(50), now, api.me()["id"], incomplete))
+                msgs = api.messages(50)
+                total += len(pending(msgs, now, api.me()["id"], incomplete, cfg.slash_only))
+                if cfg.delete_secret:
+                    total += len(delete_requests(api, msgs, api.me()["id"], now))
             else:
                 total += run(cfg, api, handler)
         except Exception as e:

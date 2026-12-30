@@ -1,0 +1,152 @@
+"""Reads the leaderboard data published on the site and the shared list of added times,
+and writes new added times to the same shared list the site's Add Time tab uses."""
+import json
+import os
+import time
+import uuid
+
+import requests
+
+CAP_CS = 59999  # the site hides these placeholder times too
+CACHE_SECONDS = 1800
+
+
+class Site:
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self._core = None
+        self._boards = None
+        self._at = 0
+
+    # ---- site data (core.json, boards.json) ----
+    def _get_json(self, name):
+        base = self.cfg.site_url
+        if base.startswith("http"):
+            r = requests.get(base + "/" + name, timeout=30, headers={"User-Agent": "route666-discord-bot"})
+            r.raise_for_status()
+            return r.json()
+        with open(os.path.join(base, name), encoding="utf-8") as f:  # a local folder, used by the tests
+            return json.load(f)
+
+    def data(self):
+        if self._core is None or time.time() - self._at > CACHE_SECONDS:
+            try:
+                core, boards = self._get_json("core.json"), self._get_json("boards.json")
+                self._core, self._boards, self._at = core, boards, time.time()
+            except Exception:
+                if self._core is None:
+                    raise
+        return self._core, self._boards
+
+    # ---- shared added times (Supabase) ----
+    def _headers(self, extra=None):
+        h = {"apikey": self.cfg.supabase_key, "Content-Type": "application/json"}
+        if self.cfg.supabase_key.startswith("eyJ"):
+            h["Authorization"] = "Bearer " + self.cfg.supabase_key
+        h.update(extra or {})
+        return h
+
+    def added_times(self):
+        url = (self.cfg.supabase_url + "/rest/v1/added_times"
+               "?select=name,track,vehicle,cs,kind,online,perks&limit=5000")
+        r = requests.get(url, headers=self._headers(), timeout=30)
+        r.raise_for_status()
+        return r.json()
+
+    def post_time(self, name, track, vehicle, cs, kind="ta", on=None, pk=None):
+        body = {"id": str(uuid.uuid4()), "kind": kind, "name": name, "track": track, "vehicle": vehicle, "cs": cs}
+        if kind == "r":
+            body["online"], body["perks"] = on, pk
+        r = requests.post(self.cfg.supabase_url + "/rest/v1/added_times",
+                          headers=self._headers({"Prefer": "return=minimal"}), data=json.dumps(body), timeout=30)
+        if r.status_code in (200, 201, 204, 409):
+            return True
+        raise RuntimeError("the database refused it (%s)" % r.status_code)
+
+    # ---- merged board for one track and vehicle ----
+    def board(self, track, vehicle, added=None):
+        """Every driver's best time on this track in this vehicle class, fastest first.
+        Joban's data plus the times added on the site. Returns [(name, cs)]."""
+        core, boards = self.data()
+        names = core["names"]
+        best = {}
+        for r in boards["classBoards"].get("%d_%d" % (track, vehicle), []):
+            if r[1] == CAP_CS:
+                continue
+            best[names[r[0]].lower()] = (names[r[0]], r[1])
+        for a in (added if added is not None else self.added_times()):
+            if a.get("kind", "ta") != "ta":
+                continue
+            if int(a["track"]) != track or int(a["vehicle"]) != vehicle or a["cs"] == CAP_CS:
+                continue
+            k = str(a["name"]).lower()
+            if k not in best or a["cs"] < best[k][1]:
+                best[k] = (str(a["name"]), int(a["cs"]))
+        return sorted(best.values(), key=lambda x: x[1])
+
+    def overall(self, track, added=None):
+        """Best time per driver on a track in any vehicle."""
+        core, boards = self.data()
+        names = core["names"]
+        best = {}
+        for r in boards["trackBoards"].get(str(track), []):
+            if r[2] == CAP_CS:
+                continue
+            best[names[r[0]].lower()] = (names[r[0]], r[2])
+        for a in (added if added is not None else self.added_times()):
+            if a.get("kind", "ta") != "ta":
+                continue
+            if int(a["track"]) != track or a["cs"] == CAP_CS:
+                continue
+            k = str(a["name"]).lower()
+            if k not in best or a["cs"] < best[k][1]:
+                best[k] = (str(a["name"]), int(a["cs"]))
+        return sorted(best.values(), key=lambda x: x[1])
+
+    # ---- 3-lap race board for one track and mode (best time per driver, any vehicle) ----
+    def race_board(self, track, on, pk, added=None):
+        core, _ = self.data()
+        d = core.get("race", {}).get("%s%s_fast_%d" % (on, pk, track))
+        best = {}
+        for row in (d["rows"] if d else []):
+            cs = parse_time(row[4])
+            if cs is None or cs == CAP_CS:
+                continue
+            k = row[1].lower()
+            if k not in best or cs < best[k][1]:
+                best[k] = (row[1], cs)
+        for a in (added if added is not None else self.added_times()):
+            if a.get("kind") != "r" or int(a["track"]) != track:
+                continue
+            if (a.get("online") or "Y") != on or (a.get("perks") or "Y") != pk or a["cs"] == CAP_CS:
+                continue
+            k = str(a["name"]).lower()
+            if k not in best or a["cs"] < best[k][1]:
+                best[k] = (str(a["name"]), int(a["cs"]))
+        return sorted(best.values(), key=lambda x: x[1])
+
+
+    # ---- hardcore board for one track (best time per driver) ----
+    def hardcore_board(self, track, added=None):
+        core, _ = self.data()
+        names = core["names"]
+        best = {}
+        for r in core.get("hardcoreTracks", {}).get(str(track), []):
+            if r[2] == CAP_CS:
+                continue
+            n = names[r[1]] if isinstance(r[1], int) else str(r[1])
+            best[n.lower()] = (n, r[2])
+        for a in (added if added is not None else self.added_times()):
+            if a.get("kind") != "h" or int(a["track"]) != track or a["cs"] == CAP_CS:
+                continue
+            k = str(a["name"]).lower()
+            if k not in best or a["cs"] < best[k][1]:
+                best[k] = (str(a["name"]), int(a["cs"]))
+        return sorted(best.values(), key=lambda x: x[1])
+
+
+def parse_time(t):
+    """'2:51.69' -> 17169. None if it isn't a time."""
+    import re
+    m = re.match(r"^\s*(\d+):(\d{2})\.(\d{2})\s*$", str(t))
+    return int(m[1]) * 6000 + int(m[2]) * 100 + int(m[3]) if m else None

@@ -36,6 +36,21 @@ class Handler:
         self.recent[user_id] = q
         return False
 
+    def _link(self, p):
+        """A line linking to the exact board on the site, like #tracks/14/12 for Big Rig on Road Warriors."""
+        base = self.cfg.site_url
+        if not base.startswith("http"):
+            return ""
+        if p["kind"] == "h":
+            frag, text = "hardcore/%d" % p["track"], "%s hardcore" % p["track_name"]
+        elif p["kind"] == "r":
+            frag = "races/%d/%s%s" % (p["track"], p["on"], p["pk"])
+            text = "%s 3 laps" % p["track_name"]
+        else:
+            frag = "tracks/%d/%d" % (p["track"], p["vehicle"])
+            text = "%s on %s" % (p["vehicle_name"], p["track_name"])
+        return "\n[Open the %s leaderboard on Route 666](<%s/#%s>)" % (text, base, frag)
+
     def handle(self, user_id, caption, images):
         core, _ = self.site.data()
         try:
@@ -71,7 +86,7 @@ class Handler:
                 text += boardmod.mini_board(before, p["name"], mine, p["track_name"], p["vehicle_name"], ov_rank)
             else:
                 text += boardmod.mini_board(before, p["name"], mine, label, "")
-            return Reply(False, text)
+            return Reply(False, text + self._link(p))
 
         best = None
         for data in images[:3]:
@@ -116,4 +131,4 @@ class Handler:
             low = p["name"].lower()
             ov_rank = next(((i + 1, len(ov)) for i, (n, c) in enumerate(ov) if n.lower() == low), None)
             body = boardmod.mini_board(after, p["name"], p["cs"], p["track_name"], p["vehicle_name"], ov_rank)
-        return Reply(True, head + "\n" + body)
+        return Reply(True, head + "\n" + body + self._link(p))

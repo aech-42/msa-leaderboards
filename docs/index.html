@@ -1852,6 +1852,16 @@ function carryTrack(v){
     state.limit=100;state.q=''
   }
 }
+/* links like #tracks/14/12 (track 14, vehicle 12), #races/14/YY, #hardcore/14 open that exact board */
+function deepHash(){
+  var m=/^#(tracks|races|hardcore)\/([^#?]*)$/.exec(location.hash);if(!m)return false;
+  var a=m[2].split('/'),t=+a[0];if(!(t>=1&&t<=35))return false;
+  if(m[1]==='tracks'){var v=+a[1];state.track=t;state.veh=(v>=1&&v<=VN.length)?String(v-1):'all';state.q='';state.limit=100}
+  else if(m[1]==='races'){var md=String(a[1]||'YY');if(!/^[YN][YN]$/.test(md))md='YY';state.rt=String(t);state.ron=md.charAt(0);state.rpk=md.charAt(1)}
+  else state.hct=t;
+  state.view=m[1];try{window.history.replaceState(null,'','#'+m[1])}catch(e){}
+  return true;
+}
 function go(v){carryTrack(v);if(v==='compare'||v==='timeline')v=hashView(v);else if(v==='racers')state.dmode='find';else if(v==='fame')state.fmode='fame';state.view=v;if(v!=='racers'&&v!=='tracks')state.q='';location.hash=v;render();window.scrollTo(0,0)}
 function openRacer(i){state.dmode='find';state.racer=+i;state.aday=-1;state.q='';state.view='racers';state.hlim=100;location.hash='racers';render();window.scrollTo(0,0)}
 function openTrack(t,v){state.track=+t;state.veh=v;state.q='';state.limit=100;state.view='tracks';location.hash='tracks';render();window.scrollTo(0,0)}
@@ -1971,7 +1981,7 @@ function wire(){
     var n=e.target.closest&&e.target.closest('[data-tip]');if(!n){tip.hidden=true;return}tip.textContent=n.getAttribute('data-tip');tip.hidden=false;var w=tip.offsetWidth,x=Math.min(e.clientX+14,window.innerWidth-w-8);tip.style.left=Math.max(8,x)+'px';tip.style.top=(e.clientY+16+tip.offsetHeight>window.innerHeight?e.clientY-tip.offsetHeight-10:e.clientY+16)+'px'}
   el.addEventListener('mouseover',showTip);el.addEventListener('mousemove',showTip);el.addEventListener('mouseleave',function(){tip.hidden=true});el.addEventListener('click',showTip);
   window.addEventListener('scroll',function(){tip.hidden=true},{passive:true});
-  window.addEventListener('hashchange',function(){var v=location.hash.slice(1);if(views.indexOf(v)>-1){v=hashView(v);if(v!==state.view){state.view=v}render()}});
+  window.addEventListener('hashchange',function(){if(deepHash()){render();window.scrollTo(0,0);return}var v=location.hash.slice(1);if(views.indexOf(v)>-1){v=hashView(v);if(v!==state.view){state.view=v}render()}});
 }
 
 var HIDE_CS=59999; /* 9:59.99 is the highest value the game stores, so these times are placeholders. Set to 0 to show them. */
@@ -1992,7 +2002,8 @@ function init(d,boards,saved){
   tempTotals();
   if(saved&&saved.view)for(var k in saved)if(k in state)state[k]=saved[k];
   try{var tv=JSON.parse(sessionStorage.getItem('msa-trk')||'null');if(tv&&tv[0]>=1&&tv[0]<=35){state.track=+tv[0];state.veh=tv[1]==='all'?'all':String(+tv[1])}}catch(e){}
-  var v=location.hash.slice(1);if(views.indexOf(v)>-1)state.view=hashView(v);
+  var v=location.hash.slice(1);if(deepHash()){}
+  else if(views.indexOf(v)>-1)state.view=hashView(v);
   else if(!v){var lv='';try{lv=localStorage.getItem('msa-last')||''}catch(e){}if(views.indexOf(lv)>-1&&lv!=='overall'){state.view=hashView(lv);try{window.history.replaceState(null,'','#'+lv)}catch(e){}}}
   checkChanges();wire();render();sharedInit();
 }

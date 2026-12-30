@@ -29,7 +29,7 @@ class Config:
         self.supabase_url = e.get("SUPABASE_URL", "").rstrip("/")
         self.supabase_key = e.get("SUPABASE_KEY", "")
         self.max_per_hour = int(e.get("MAX_PER_HOUR", "8") or 8)
-        self.verify_mode = e.get("VERIFY_MODE", "track_or_name")
+        self.verify_mode = e.get("VERIFY_MODE", "any_name")
         self.port = int(e.get("PORT", "0") or 0)  # only for hosts that insist on an open port
 
     def missing(self):

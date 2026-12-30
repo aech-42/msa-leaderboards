@@ -208,8 +208,10 @@ def _tess(im, psm):
     return out
 
 
-def verify(data, cs, track_name, name, kind="ta", mode="strict", ocr=None):
-    """kind: 'ta' (time attack) or 'r' (3-lap race). ocr: optional function(image, psm) -> words, for tests."""
+def verify(data, cs, track_name, name, kind="ta", mode="any_name", ocr=None):
+    """mode: "any_name" (default: the typed time and the track, or the "race results" title, must be on the screen;
+    whose name it is does not matter), "strict" (the time must also be on the typed name's row) or "time_only".
+    kind: 'ta' (time attack) or 'r' (3-lap race). ocr: optional function(image, psm) -> words, for tests."""
     res = VerifyResult(False)
     try:
         img = load_image(data)
@@ -228,7 +230,9 @@ def verify(data, cs, track_name, name, kind="ta", mode="strict", ocr=None):
     def done():
         if mode == "time_only":
             return res.time_found
-        return res.time_found and res.tied and (res.how == "Vehicle Best" or res.context_found)
+        if mode == "strict":
+            return res.time_found and res.tied and (res.how == "Vehicle Best" or res.context_found)
+        return res.time_found and (res.context_found or res.how == "Vehicle Best")
 
     for psm in (6, 11):
         for label, im in _passes(img):

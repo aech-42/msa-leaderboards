@@ -67,6 +67,29 @@ class Handler:
         mine = next((c for n, c in before if n.lower() == p["name"].lower()), None)
         return before, label, mine
 
+    def _wr(self, p, added):
+        """Lines giving the current world record for the board the time is on (Joban's data plus the site's)."""
+        def line(label, name, cs, extra=""):
+            mine = name.lower() == p["name"].lower() and cs == p["cs"]
+            return "\n🏆 **%s:** %s by **%s**%s%s" % (label, fmt_cs(cs), name, extra,
+                                                   " — that's your time!" if mine else "")
+        try:
+            if p["kind"] == "ta":
+                b = self.site.board(p["track"], p["vehicle"], added)
+                return line("WR, %s on %s" % (p["vehicle_name"], p["track_name"]), *b[0]) if b else ""
+            if p["kind"] == "h":
+                b = self.site.hardcore_board(p["track"], added)
+                return line("Hardcore WR, %s" % p["track_name"], *b[0]) if b else ""
+            best, cls = self.site.race_records(p["track"], p["on"], p["pk"], p["vehicle_name"], added)
+            out = ""
+            if best:
+                out += line("WR on this 3-lap board", best[0], best[1], " (%s)" % best[2] if best[2] else "")
+            if cls and cls != best:
+                out += line("WR in a %s on this board" % p["vehicle_name"], cls[0], cls[1])
+            return out
+        except Exception:
+            return ""  # the record line is a bonus: never lose the reply over it
+
     def _already(self, p, added, before, label, mine):
         text = ("**%s** already has **%s** on %s, which is as fast or faster than **%s**, so I haven't added it.\n" %
                 (p["name"], fmt_cs(mine), label, fmt_cs(p["cs"])))
@@ -77,7 +100,7 @@ class Handler:
             text += boardmod.mini_board(before, p["name"], mine, p["track_name"], p["vehicle_name"], ov_rank)
         else:
             text += boardmod.mini_board(before, p["name"], mine, label, "")
-        return Reply(False, text + self._link(p))
+        return Reply(False, text + self._wr(p, added) + self._link(p))
 
     def handle(self, user_id, caption, images):
         core, _ = self.site.data()
@@ -166,7 +189,7 @@ class Handler:
         low = p["name"].lower()
         rank = next((i + 1 for i, (n, c) in enumerate(after) if n.lower() == low), None)
         tail = "\n-# Wrong time? React with 🗑️ under this message to remove it." if self.cfg.delete_secret else ""
-        return Reply(True, head + "\n" + body + self._link(p) + tail, rank)
+        return Reply(True, head + "\n" + body + self._wr(p, added2) + self._link(p) + tail, rank)
 
     def remove(self, caption, assumed_race=False):
         """Takes back a time this bot added, from the caption of the post it came from. Returns the reply text."""

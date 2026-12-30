@@ -63,6 +63,21 @@ class Site:
             return True
         raise RuntimeError("the database refused it (%s)" % r.status_code)
 
+    def delete_time(self, name, track, vehicle, cs, kind="ta", on=None, pk=None):
+        """Removes the newest matching added time through a database function that checks a secret phrase.
+        Returns how many rows were removed (0 or 1)."""
+        body = {"p_secret": self.cfg.delete_secret, "p_name": name, "p_track": track, "p_vehicle": vehicle,
+                "p_cs": cs, "p_kind": kind, "p_online": on if kind == "r" else None,
+                "p_perks": pk if kind == "r" else None}
+        r = requests.post(self.cfg.supabase_url + "/rest/v1/rpc/delete_added_time",
+                          headers=self._headers(), data=json.dumps(body), timeout=30)
+        if r.status_code != 200:
+            raise RuntimeError("the database refused it (%s)" % r.status_code)
+        try:
+            return int(r.json())
+        except Exception:
+            return 0
+
     # ---- merged board for one track and vehicle ----
     def board(self, track, vehicle, added=None):
         """Every driver's best time on this track in this vehicle class, fastest first.
@@ -125,6 +140,28 @@ class Site:
                 best[k] = (str(a["name"]), int(a["cs"]))
         return sorted(best.values(), key=lambda x: x[1])
 
+
+    def race_records(self, track, on, pk, vehicle_name, added=None):
+        """The fastest 3-lap time on this board in any vehicle, and the fastest in this vehicle class.
+        Each is (name, cs, vehicle_name) or None."""
+        core, _ = self.data()
+        rows = []
+        d = core.get("race", {}).get("%s%s_fast_%d" % (on, pk, track))
+        for row in (d["rows"] if d else []):
+            cs = parse_time(row[4])
+            if cs is not None and cs != CAP_CS:
+                rows.append((row[1], cs, row[3]))
+        vehicles = core["vehicles"]
+        for a in (added if added is not None else self.added_times()):
+            if a.get("kind") != "r" or int(a["track"]) != track or a["cs"] == CAP_CS:
+                continue
+            if (a.get("online") or "Y") != on or (a.get("perks") or "Y") != pk:
+                continue
+            v = int(a.get("vehicle") or 0)
+            rows.append((str(a["name"]), int(a["cs"]), vehicles[v - 1] if 1 <= v <= len(vehicles) else ""))
+        best = min(rows, key=lambda r: r[1]) if rows else None
+        cls = [r for r in rows if r[2] == vehicle_name]
+        return best, (min(cls, key=lambda r: r[1]) if cls else None)
 
     # ---- hardcore board for one track (best time per driver) ----
     def hardcore_board(self, track, added=None):

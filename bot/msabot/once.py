@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from .config import Config
 from .discord_api import DiscordAPI
 from .handler import Handler
+from .parse import Incomplete, ParseError, parse_caption
 from .site import Site
 
 IMAGE_TYPES = ("image/png", "image/jpeg", "image/jpg", "image/webp")
@@ -51,7 +52,27 @@ def slash(m, bot_id):
     return int(who["id"]), content[len(SLASH_PREFIX):].split("\n")[0].strip(), urls
 
 
-def pending(messages, now, bot_id=None):
+def incomplete_check(site):
+    """Returns a function(caption) -> True when the caption is only missing information, so the post is
+    ignored (no reply, no reaction). If the site data can't be loaded it returns False for everything."""
+    try:
+        core, _ = site.data()
+        tracks, vehicles = core["tracks"], core["vehicles"]
+    except Exception:
+        return lambda text: False
+
+    def check(text):
+        try:
+            parse_caption(text, tracks, vehicles)
+        except Incomplete:
+            return True
+        except ParseError:
+            return False
+        return False
+    return check
+
+
+def pending(messages, now, bot_id=None, incomplete=None):
     """Messages that need attention, oldest first."""
     out = []
     for m in messages:
@@ -61,7 +82,9 @@ def pending(messages, now, bot_id=None):
             if slash(m, bot_id):
                 out.append(m)
             continue
-        if _images(m) or (m.get("content", "").strip().lower() in HELP_WORDS):
+        if m.get("content", "").strip().lower() in HELP_WORDS:
+            out.append(m)
+        elif _images(m) and not (incomplete and incomplete(m.get("content", ""))):
             out.append(m)
     return sorted(out, key=_ts)
 
@@ -77,7 +100,7 @@ def run(cfg, api, handler, now=None, log=print):
                 handler.recent.setdefault(int(m["author"]["id"]), []).append(_ts(m))
             elif slash(m, bot_id):
                 handler.recent.setdefault(slash(m, bot_id)[0], []).append(_ts(m))
-    todo = pending(msgs, now, bot_id)
+    todo = pending(msgs, now, bot_id, incomplete_check(handler.site))
     done = 0
     for m in todo:
         mid = m["id"]
@@ -123,12 +146,14 @@ def main(argv=None):
     apis = [DiscordAPI(cfg.token, cid) for cid in cfg.channel_ids]
     now = datetime.now(timezone.utc).timestamp()
     check = "--check" in argv
-    handler = None if check else Handler(cfg, Site(cfg))
+    site = Site(cfg)
+    handler = None if check else Handler(cfg, site)
+    incomplete = incomplete_check(site) if check else None
     total, failed = 0, 0
     for api in apis:
         try:
             if check:
-                total += len(pending(api.messages(50), now, api.me()["id"]))
+                total += len(pending(api.messages(50), now, api.me()["id"], incomplete))
             else:
                 total += run(cfg, api, handler)
         except Exception as e:

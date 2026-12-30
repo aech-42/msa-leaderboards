@@ -5,7 +5,7 @@ ParseError and the bot asks the person to post again.
 """
 import re
 
-USAGE = ("Post the screenshot with a caption like `YourName | Track | Vehicle | 0:52.43`. "
+USAGE = ("Post the screenshot with a caption like `YourName | Track | Vehicle | 0:52.43` (under a minute you can write just `52.43`). "
          "For a 3-lap race add `race`, `online` or `offline`, and `perks` or `no perks`, "
          "like `YourName | Track | Vehicle | 2:51.69 | race | online | perks`. "
          "For a hardcore time add `hardcore` (no vehicle needed): `YourName | Track | hardcore | 2:29.93`")
@@ -13,6 +13,8 @@ RACE_USAGE = ("For a 3-lap race time I also need to know if it was Online or Off
               "Add them to the caption, like `YourName | Track | Vehicle | 2:51.69 | race | online | perks`.")
 
 TIME_RE = re.compile(r"(?<![\d:.])(\d{1,3}):([0-5]\d)[.,:](\d{2})(?!\d)")
+# a time under a minute can be written without the leading 0:, like 32.48 (the fastest allowed is 0:30.00)
+SHORT_RE = re.compile(r"(?<![\d:.])([3-5]\d)[.,](\d{2})(?!\d)")
 MIN_CS, MAX_CS, CAP_CS = 3000, 360000, 59999
 
 VEHICLE_ALIASES = {
@@ -24,6 +26,11 @@ VEHICLE_ALIASES = {
 
 class ParseError(Exception):
     pass
+
+
+class Incomplete(ParseError):
+    """The post is just missing information (no caption, or only some of it). The bot stays silent
+    for these, because it can't tell a half-finished time post from an ordinary picture."""
 
 
 def _key(s):
@@ -63,9 +70,11 @@ def _candidates(tokens, table, kind):
 
 def parse_caption(text, tracks, vehicles):
     text = (text or "").replace("\u2019", "'")
+    if not TIME_RE.search(text):
+        text = SHORT_RE.sub(lambda m: "0:%s.%s" % (m[1], m[2]), text)
     found = set(TIME_RE.findall(text))
     if not found:
-        raise ParseError("I can't see a time in your message. " + USAGE)
+        raise Incomplete("I can't see a time in your message. " + USAGE)
     if len(found) > 1:
         raise ParseError("I can see more than one time in your message. Post one time per screenshot.")
     m, s, c = next(iter(found))
@@ -109,7 +118,7 @@ def parse_caption(text, tracks, vehicles):
     t_hits = {c[3] for c in chosen if c[2] == "track"}
     v_hits = {c[3] for c in chosen if c[2] == "vehicle"}
     if not t_hits:
-        raise ParseError("I can't see which track you mean. Write the track name in full. " + USAGE)
+        raise Incomplete("I can't see which track you mean. Write the track name in full. " + USAGE)
     if len(t_hits) > 1:
         raise ParseError("I can see more than one track in your message. One screenshot per post.")
     hc = False
@@ -118,7 +127,7 @@ def parse_caption(text, tracks, vehicles):
             hc = True
             used.add(i)
     if not v_hits and not hc:
-        raise ParseError("I can't see which vehicle you mean. " + USAGE)
+        raise Incomplete("I can't see which vehicle you mean. " + USAGE)
     if len(v_hits) > 1:
         raise ParseError("I can see more than one vehicle in your message. One screenshot per post.")
 
@@ -161,7 +170,7 @@ def parse_caption(text, tracks, vehicles):
     if hc and is_race:
         raise ParseError("Hardcore times and 3-lap race times are separate. Post one type per screenshot.")
     if is_race and (on is None or pk is None):
-        raise ParseError(RACE_USAGE)
+        raise Incomplete(RACE_USAGE)
 
     left = []
     for i, (orig, key) in enumerate(tokens):
@@ -188,7 +197,7 @@ def parse_caption(text, tracks, vehicles):
     names = [" ".join(g).strip("-:=–—") for g in groups]
     names = [n for n in names if n]
     if not names:
-        raise ParseError("I need your driver name too. " + USAGE)
+        raise Incomplete("I need your driver name too. " + USAGE)
     if len(names) > 1:
         raise ParseError("I found more than one possible driver name (" + " / ".join(names[:3]) +
                          "). Put the name first, then a | , like `Name | Track | Vehicle | 0:52.43`.")

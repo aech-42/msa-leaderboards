@@ -19,6 +19,7 @@ TIPS = ("Tips: use the full screen with nothing covering it, make sure the track
 class Reply:
     ok: bool
     text: str
+    rank: int = None  # where the new time landed on its board, when it was added
 
 
 class Handler:
@@ -131,4 +132,6 @@ class Handler:
             low = p["name"].lower()
             ov_rank = next(((i + 1, len(ov)) for i, (n, c) in enumerate(ov) if n.lower() == low), None)
             body = boardmod.mini_board(after, p["name"], p["cs"], p["track_name"], p["vehicle_name"], ov_rank)
-        return Reply(True, head + "\n" + body + self._link(p))
+        low = p["name"].lower()
+        rank = next((i + 1 for i, (n, c) in enumerate(after) if n.lower() == low), None)
+        return Reply(True, head + "\n" + body + self._link(p), rank)

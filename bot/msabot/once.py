@@ -12,6 +12,7 @@ IMAGE_TYPES = ("image/png", "image/jpeg", "image/jpg", "image/webp")
 MAX_BYTES = 12 * 1024 * 1024
 MAX_AGE = 48 * 3600
 DONE = ("✅", "❌", "⚠️", "⏳", "ℹ️")
+NUMBERS = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"]  # reacted for a top ten place
 HELP_WORDS = ("!route666", "!help", "!times")
 SLASH_PREFIX = "📥 **Add time** — "  # what the Worker puts at the start of an /addtime post
 HELP = ("**Route 666 times bot**\nPost your in-game screenshot with a caption like:\n"
@@ -94,13 +95,15 @@ def run(cfg, api, handler, now=None, log=print):
                 uid, caption = int(m["author"]["id"]), m.get("content", "")
                 data = [api.download(a["url"]) for a in _images(m)[:3]]
             reply = handler.handle(uid, caption, data)
-            final, text = ("✅" if reply.ok else "❌"), reply.text
+            final, text, rank = ("✅" if reply.ok else "❌"), reply.text, reply.rank
         except Exception as e:
             log("error on message %s: %r" % (mid, e))
-            final, text = "⚠️", "Something went wrong on my side, so nothing was added. Please try again later."
+            final, text, rank = "⚠️", "Something went wrong on my side, so nothing was added. Please try again later.", None
         try:
             api.react(mid, final)
             api.unreact(mid, "⏳")
+            if rank and 1 <= rank <= 10:
+                api.react(mid, NUMBERS[rank - 1])
         except Exception as e:
             log("reaction failed: %r" % e)
         if sl:

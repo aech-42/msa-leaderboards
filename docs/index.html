@@ -612,7 +612,8 @@ function mergeTempHistory(){
 }
 function needResults(){return ensure('res','results.json',function(d){if(HIDE_CS)d=d.filter(function(r){return r[4]!==HIDE_CS});results=d;resBy={};d.forEach(function(r){(resBy[r[0]]=resBy[r[0]]||[]).push(r)});mergeTempResults(d)})}
 function needHistory(){return ensure('his','history.json',function(d){if(HIDE_CS)d=d.filter(function(r){return r[3]!==HIDE_CS});history=d;histBy={};d.forEach(function(r){(histBy[r[0]]=histBy[r[0]]||[]).push(r)});mergeTempHistory()})}
-function needRaceAll(){return ensure('rall','race_vehicle.json',function(d){raceVeh=d;applyRaceVeh()})}
+function needRaceAll(){return ensure('rall','race_vehicle.json',function(d){hideRV(d);raceVeh=d;applyRaceVeh()})}
+function hideRV(d){if(!Object.keys(RHID).length)return;Object.keys(d.b).forEach(function(k){var t=k.split('_')[0];d.b[k]=d.b[k].filter(function(r){return !RHID['YY|'+t+'|'+String(d.n[r[0]]).toLowerCase()+'|'+r[1]]})})}
 function needWorld(){return ensure('world','world.json',function(d){world=d})}
 function needHc(){return ensure('hcp','hardcore_players.json',function(d){hcp=d;hcBy={};d.forEach(function(r){(hcBy[r[0]]=hcBy[r[0]]||[]).push(r)})})}
 function failed(k){return String(loading[k]||'').indexOf('failed')===0}
@@ -1296,6 +1297,7 @@ function applyTemps(){
   R.forEach(function(n,i){lower[n.toLowerCase()]=i});
   all.forEach(function(x){
     if(!x||!CB[x.t+'_'+x.v])return;
+    var top0=CB[x.t+'_'+x.v][0];if(tooFast(x.cs,top0&&top0[1],2500)){keep.push(x);return}
     var ri=lower[String(x.n).toLowerCase()];
     if(ri!=null){var cur=null;CB[x.t+'_'+x.v].forEach(function(r){if(r[0]===ri)cur=r});if(cur&&cur[1]<=x.cs){TEMPGONE++;markPruned(x.id);return}}
     keep.push(x);
@@ -1340,6 +1342,7 @@ function applyRaceInit(){
   all.sort(function(a,b){return a.cs-b.cs});
   all.forEach(function(x){
     if(!x||!(x.t>=1&&x.t<=35)||!VN[x.v-1]||!(x.cs>0))return;
+    if(tooFast(x.cs,raceFloorRef(x.on,x.pk,x.t),9000)){keep.push(x);return}
     var yy=x.on==='Y'&&x.pk==='Y',key=x.on+x.pk+'_fast_'+x.t,d=core.race[key]||(core.race[key]={head:'',rows:[]}),low=String(x.n).toLowerCase(),ci=-1;
     d.rows.forEach(function(r,i){if(String(r[1]).toLowerCase()===low)ci=i});
     if(ci>-1&&parseT(d.rows[ci][4])<=x.cs){if(!yy){RGONE++;markPruned(x.id);return}keep.push(x);RTEMPS.push(x);return}
@@ -1364,6 +1367,7 @@ function applyHcInit(){
   all.forEach(function(x){
     if(!x||!(x.t>=1&&x.t<=35)||!(x.cs>0))return;
     var l=core.hardcoreTracks[x.t]||(core.hardcoreTracks[x.t]=[]),low=String(x.n).toLowerCase(),ci=-1;
+    if(tooFast(x.cs,l.length?l[0][2]:0,2500)){keep.push(x);return}
     l.forEach(function(r,i){if(hn(r[1]).toLowerCase()===low)ci=i});
     if(ci>-1&&l[ci][2]<=x.cs){HGONE++;markPruned(x.id);return}
     if(ci>-1)l.splice(ci,1);
@@ -1387,6 +1391,7 @@ function applyRaceVeh(){
   all.sort(function(a,b){return a.cs-b.cs});
   all.forEach(function(x){
     if(!(x.on==='Y'&&x.pk==='Y')){keep.push(x);return}
+    if(tooFast(x.cs,raceFloorRef(x.on,x.pk,x.t),9000)){keep.push(x);return}
     var low=String(x.n).toLowerCase(),ri=lowN[low];
     if(ri==null){ri=raceVeh.n.length;raceVeh.n.push(x.n);lowN[low]=ri}
     var bk=x.t+'_'+x.v,b=raceVeh.b[bk]||(raceVeh.b[bk]=[]);
@@ -1985,7 +1990,25 @@ function wire(){
 }
 
 var HIDE_CS=59999; /* 9:59.99 is the highest value the game stores, so these times are placeholders. Set to 0 to show them. */
+/* Clearly fake times are hidden. 3-lap times in Joban's data that are less than half the next driver's time are glitches (RHID).
+   Times added here are hidden when they are more than 20% faster than the board's best, or below a floor when there is no board. */
+var RHID={};
+function tooFast(cs,ref,floor){return cs<floor||(ref>0&&cs<ref*0.8)}
+function raceFloorRef(on,pk,t){var d=core.race[on+pk+'_fast_'+t];return d&&d.rows.length?parseT(d.rows[0][4]):0}
+function hideFakeRace(d){
+  Object.keys(d.race||{}).forEach(function(k){
+    var rows=d.race[k].rows,cut=false;
+    for(var guard=0;guard<5&&rows.length>1;guard++){
+      var cs=rows.map(function(r){return parseT(r[4])}).filter(function(c){return c>0}).sort(function(a,b){return a-b});
+      if(cs.length<2||!(cs[0]<cs[1]*0.5))break;
+      var bad=cs[0];
+      rows=rows.filter(function(r){var hit=parseT(r[4])===bad;if(hit)RHID[k.slice(0,2)+'|'+k.split('_').pop()+'|'+String(r[1]).toLowerCase()+'|'+bad]=1;return !hit});cut=true;
+    }
+    if(cut){rows.forEach(function(r,i){r[0]=String(i+1)});d.race[k].rows=rows}
+  });
+}
 function hideCap(d,boards){
+  hideFakeRace(d);
   if(!HIDE_CS)return;var bad={};
   Object.keys(boards.trackBoards).forEach(function(t){var l=boards.trackBoards[t];l.forEach(function(r){if(r[2]===HIDE_CS)bad[r[0]]=1});boards.trackBoards[t]=l.filter(function(r){return r[2]!==HIDE_CS})});
   Object.keys(boards.classBoards).forEach(function(k){boards.classBoards[k]=boards.classBoards[k].filter(function(r){return r[1]!==HIDE_CS})});

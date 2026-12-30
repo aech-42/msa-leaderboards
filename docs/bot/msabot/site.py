@@ -63,6 +63,21 @@ class Site:
             return True
         raise RuntimeError("the database refused it (%s)" % r.status_code)
 
+    def delete_time(self, name, track, vehicle, cs, kind="ta", on=None, pk=None):
+        """Removes the newest matching added time through a database function that checks a secret phrase.
+        Returns how many rows were removed (0 or 1)."""
+        body = {"p_secret": self.cfg.delete_secret, "p_name": name, "p_track": track, "p_vehicle": vehicle,
+                "p_cs": cs, "p_kind": kind, "p_online": on if kind == "r" else None,
+                "p_perks": pk if kind == "r" else None}
+        r = requests.post(self.cfg.supabase_url + "/rest/v1/rpc/delete_added_time",
+                          headers=self._headers(), data=json.dumps(body), timeout=30)
+        if r.status_code != 200:
+            raise RuntimeError("the database refused it (%s)" % r.status_code)
+        try:
+            return int(r.json())
+        except Exception:
+            return 0
+
     # ---- merged board for one track and vehicle ----
     def board(self, track, vehicle, added=None):
         """Every driver's best time on this track in this vehicle class, fastest first.
@@ -74,10 +89,11 @@ class Site:
             if r[1] == CAP_CS:
                 continue
             best[names[r[0]].lower()] = (names[r[0]], r[1])
+        ref = min((v[1] for v in best.values()), default=0)
         for a in (added if added is not None else self.added_times()):
             if a.get("kind", "ta") != "ta":
                 continue
-            if int(a["track"]) != track or int(a["vehicle"]) != vehicle or a["cs"] == CAP_CS:
+            if int(a["track"]) != track or int(a["vehicle"]) != vehicle or a["cs"] == CAP_CS or too_fast(a["cs"], ref, 2500):
                 continue
             k = str(a["name"]).lower()
             if k not in best or a["cs"] < best[k][1]:
@@ -93,10 +109,11 @@ class Site:
             if r[2] == CAP_CS:
                 continue
             best[names[r[0]].lower()] = (names[r[0]], r[2])
+        ref = min((v[1] for v in best.values()), default=0)
         for a in (added if added is not None else self.added_times()):
             if a.get("kind", "ta") != "ta":
                 continue
-            if int(a["track"]) != track or a["cs"] == CAP_CS:
+            if int(a["track"]) != track or a["cs"] == CAP_CS or too_fast(a["cs"], ref, 2500):
                 continue
             k = str(a["name"]).lower()
             if k not in best or a["cs"] < best[k][1]:
@@ -115,16 +132,42 @@ class Site:
             k = row[1].lower()
             if k not in best or cs < best[k][1]:
                 best[k] = (row[1], cs)
+        best = {k: v for k, v in best.items() if v in drop_glitches(best.values())}
+        ref = min((v[1] for v in best.values()), default=0)
         for a in (added if added is not None else self.added_times()):
             if a.get("kind") != "r" or int(a["track"]) != track:
                 continue
-            if (a.get("online") or "Y") != on or (a.get("perks") or "Y") != pk or a["cs"] == CAP_CS:
+            if (a.get("online") or "Y") != on or (a.get("perks") or "Y") != pk or a["cs"] == CAP_CS or too_fast(a["cs"], ref, 9000):
                 continue
             k = str(a["name"]).lower()
             if k not in best or a["cs"] < best[k][1]:
                 best[k] = (str(a["name"]), int(a["cs"]))
         return sorted(best.values(), key=lambda x: x[1])
 
+
+    def race_records(self, track, on, pk, vehicle_name, added=None):
+        """The fastest 3-lap time on this board in any vehicle, and the fastest in this vehicle class.
+        Each is (name, cs, vehicle_name) or None."""
+        core, _ = self.data()
+        rows = []
+        d = core.get("race", {}).get("%s%s_fast_%d" % (on, pk, track))
+        for row in (d["rows"] if d else []):
+            cs = parse_time(row[4])
+            if cs is not None and cs != CAP_CS:
+                rows.append((row[1], cs, row[3]))
+        rows = drop_glitches(rows)
+        ref = min((r[1] for r in rows), default=0)
+        vehicles = core["vehicles"]
+        for a in (added if added is not None else self.added_times()):
+            if a.get("kind") != "r" or int(a["track"]) != track or a["cs"] == CAP_CS or too_fast(a["cs"], ref, 9000):
+                continue
+            if (a.get("online") or "Y") != on or (a.get("perks") or "Y") != pk:
+                continue
+            v = int(a.get("vehicle") or 0)
+            rows.append((str(a["name"]), int(a["cs"]), vehicles[v - 1] if 1 <= v <= len(vehicles) else ""))
+        best = min(rows, key=lambda r: r[1]) if rows else None
+        cls = [r for r in rows if r[2] == vehicle_name]
+        return best, (min(cls, key=lambda r: r[1]) if cls else None)
 
     # ---- hardcore board for one track (best time per driver) ----
     def hardcore_board(self, track, added=None):
@@ -136,13 +179,30 @@ class Site:
                 continue
             n = names[r[1]] if isinstance(r[1], int) else str(r[1])
             best[n.lower()] = (n, r[2])
+        ref = min((v[1] for v in best.values()), default=0)
         for a in (added if added is not None else self.added_times()):
-            if a.get("kind") != "h" or int(a["track"]) != track or a["cs"] == CAP_CS:
+            if a.get("kind") != "h" or int(a["track"]) != track or a["cs"] == CAP_CS or too_fast(a["cs"], ref, 2500):
                 continue
             k = str(a["name"]).lower()
             if k not in best or a["cs"] < best[k][1]:
                 best[k] = (str(a["name"]), int(a["cs"]))
         return sorted(best.values(), key=lambda x: x[1])
+
+
+def too_fast(cs, ref, floor):
+    """A time added here is hidden when it is more than 20% faster than the board's best, or under a floor."""
+    return cs < floor or (ref and cs < ref * 0.8)
+
+
+def drop_glitches(rows):
+    """rows: [(name, cs, ...)]. Joban's 3-lap rows whose time is under half of the next driver's are glitches."""
+    rows = list(rows)
+    for _ in range(5):
+        cs = sorted(r[1] for r in rows)
+        if len(cs) < 2 or not cs[0] < cs[1] * 0.5:
+            break
+        rows = [r for r in rows if r[1] != cs[0]]
+    return rows
 
 
 def parse_time(t):

@@ -161,6 +161,9 @@ def parse_caption(text, tracks, vehicles):
             if prv in ("no", "without"):
                 pk = "N"
                 used |= {i, i - 1}
+            elif nxt in ("on", "yes", "enabled", "off", "no", "disabled") and (i + 1) not in used:
+                pk = "Y" if nxt in ("on", "yes", "enabled") else "N"  # "perks on", "perks off"
+                used |= {i, i + 1}
             else:
                 pk = "Y"
                 used.add(i)

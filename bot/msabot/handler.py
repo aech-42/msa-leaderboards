@@ -101,9 +101,9 @@ class Handler:
         if hard:
             new["vehicle"] = 1
         added2 = added + [new]
-        head = "Added **%s** for **%s**." % (fmt_cs(p["cs"]), p["name"])
+        head = "Added time **%s** for **%s** onto Route 666." % (fmt_cs(p["cs"]), p["name"])
         if mine is not None:
-            head = "Added **%s** for **%s** (was %s)." % (fmt_cs(p["cs"]), p["name"], fmt_cs(mine))
+            head = "Added time **%s** for **%s** onto Route 666 (was %s)." % (fmt_cs(p["cs"]), p["name"], fmt_cs(mine))
         if hard:
             after = self.site.hardcore_board(p["track"], added2)
             body = boardmod.mini_board(after, p["name"], p["cs"], label, "")
@@ -116,4 +116,4 @@ class Handler:
             low = p["name"].lower()
             ov_rank = next(((i + 1, len(ov)) for i, (n, c) in enumerate(ov) if n.lower() == low), None)
             body = boardmod.mini_board(after, p["name"], p["cs"], p["track_name"], p["vehicle_name"], ov_rank)
-        return Reply(True, head + " It's on the Route 666 site now, marked as not yet on joban123's.\n" + body)
+        return Reply(True, head + "\n" + body)

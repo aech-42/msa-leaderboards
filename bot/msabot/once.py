@@ -86,7 +86,11 @@ def _reply_body(m):
     return c.split("> ", 1)[1] if c.startswith("<@") and "> " in c else c
 
 
-def delete_requests(api, msgs, bot_id, now):
+def _is_bin(r):
+    return r["emoji"].get("name", "").replace("\ufe0f", "") == BIN.replace("\ufe0f", "")
+
+
+def delete_requests(api, msgs, bot_id, now, log=lambda *a: None):
     """Bot replies that say 'Added time' where the person who posted the time has pressed the bin.
     Returns [(reply_message, caption, assumed_race)]. Only asks Discord who reacted when someone besides the bot did."""
     out = []
@@ -96,7 +100,7 @@ def delete_requests(api, msgs, bot_id, now):
             continue
         if now - _ts(m) > MAX_AGE:
             continue
-        bin_ = next((r for r in m.get("reactions", []) if r["emoji"].get("name") == BIN), None)
+        bin_ = next((r for r in m.get("reactions", []) if _is_bin(r)), None)
         if not bin_ or bin_.get("count", 1) <= (1 if bin_.get("me") else 0):
             continue
         ref = (m.get("message_reference") or {}).get("message_id")
@@ -114,6 +118,8 @@ def delete_requests(api, msgs, bot_id, now):
             continue
         if owner in who:
             out.append((m, caption, ASSUMED in m.get("content", "")))
+        else:
+            log("🗑️ on message %s was pressed, but not by the person who posted the time" % m["id"])
     return out
 
 
@@ -146,8 +152,11 @@ def run(cfg, api, handler, now=None, log=print):
             elif slash(m, bot_id):
                 handler.recent.setdefault(slash(m, bot_id)[0], []).append(_ts(m))
     done = 0
+    if not handler.cfg.delete_secret:
+        log("DELETE_SECRET is not set, so the 🗑️ undo is off")
     if handler.cfg.delete_secret:
-        for rm, caption, assumed in delete_requests(api, msgs, bot_id, now):
+        for rm, caption, assumed in delete_requests(api, msgs, bot_id, now, log):
+            log("removing the time from reply %s" % rm["id"])
             try:
                 api.edit(rm["id"], "Removing that time…")  # first, so a later run can't do it twice
                 text = handler.remove(caption, assumed)
@@ -219,7 +228,9 @@ def main(argv=None):
                 msgs = api.messages(50)
                 total += len(pending(msgs, now, api.me()["id"], incomplete, cfg.slash_only))
                 if cfg.delete_secret:
-                    total += len(delete_requests(api, msgs, api.me()["id"], now))
+                    dels = delete_requests(api, msgs, api.me()["id"], now, lambda t: print(t))
+                    total += len(dels)
+                    print("delete requests:", len(dels))
             else:
                 total += run(cfg, api, handler)
         except Exception as e:
@@ -228,6 +239,7 @@ def main(argv=None):
             print("::warning::Channel %s: %s" % (api.channel, e))
     if check:
         print("pending messages:", total)
+        print("🗑️ undo is", "on" if cfg.delete_secret else "OFF (DELETE_SECRET is empty or missing)")
         out = os.environ.get("GITHUB_OUTPUT")
         if out:
             with open(out, "a") as f:

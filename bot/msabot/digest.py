@@ -101,11 +101,11 @@ def _top_hardcore(core):
 
 
 def _beaten(old, new):
-    """Entries whose holder or time changed to something faster (or a brand new entry)."""
+    """Entries that got strictly faster (or are brand new). A tie is not a new record."""
     out = []
     for k, n in new.items():
         o = old.get(k)
-        if o is None or n[1] < o[1] or (n[1] == o[1] and n[0].lower() != o[0].lower()):
+        if o is None or n[1] < o[1]:
             out.append((k, o, n))
     return out
 

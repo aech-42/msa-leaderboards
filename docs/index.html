@@ -1770,12 +1770,7 @@ function shSync(docs){
   if(SHFIRST){var done='';try{done=sessionStorage.getItem('msa-shreload')||''}catch(e){}if(done!==sig){try{sessionStorage.setItem('msa-shreload',sig)}catch(e){}location.reload();return}}
   shBar();
 }
-function shBar(){
-  if(SHBAR)return;SHBAR=true;
-  var b=document.createElement('button');b.className='btn';b.id='shbar';b.textContent='New times were added by someone. Show them';
-  b.style.cssText='position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;box-shadow:0 4px 18px rgba(0,0,0,.25);border-color:var(--accent)';
-  b.onclick=function(){location.reload()};document.body.appendChild(b);
-}
+function shBar(){} /* no pop-up: times added by others show on the next page load */
 function shRun(){shFetch().then(function(docs){shSync(docs);SHFIRST=false;if(state.view==='addtime')render(true)}).catch(function(){})}
 function sharedInit(){
   mineInit();

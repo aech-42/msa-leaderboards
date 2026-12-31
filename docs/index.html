@@ -622,28 +622,41 @@ function meRecent(i){
   return '<h2 class="sec">Your recent uploads</h2><div class="card scroll"><table><thead><tr><th>Track</th><th>Vehicle</th><th class="num">Time</th><th class="num">Change</th><th class="num hide-sm">Date</th></tr></thead><tbody>'+
     rows.map(function(r){var d=r[4];return '<tr><td class="name"><button class="link" data-gtrack="'+(r[1]+1)+'" data-gveh="'+r[2]+'">'+esc(TN[r[1]])+'</button></td><td class="veh">'+vic(r[2])+esc(VN[r[2]])+'</td><td class="num time">'+fmt(r[3])+'</td><td class="num '+(d!=null&&d<0?'':'gap')+'">'+(d==null?'first time':d<0?'<b style="color:var(--accent)">&minus;'+gapTxt(-d)+'</b>':d>0?'+'+gapTxt(d):'same')+'</td><td class="num hide-sm">'+dt(r[5])+'</td></tr>'}).join('')+'</tbody></table></div>';
 }
+function mapCol(pc){ /* pc = share of the board that is ahead of you, 0 to 100 */
+  var st=[[0,[255,122,47]],[15,[217,116,42]],[40,[79,143,138]],[70,[70,100,128]],[100,[52,62,78]]],k=0;
+  while(k<st.length-2&&pc>st[k+1][0])k++;
+  var a=st[k],b=st[k+1],f=Math.max(0,Math.min(1,(pc-a[0])/(b[0]-a[0]))),c=[0,1,2].map(function(j){return Math.round(a[1][j]+(b[1][j]-a[1][j])*f)});
+  return {bg:'rgb('+c.join(',')+')',fg:(0.299*c[0]+0.587*c[1]+0.114*c[2])>150?'#111':'#fff'};
+}
+function mapShort(cs){var m=Math.floor(cs/6000),r=cs-m*6000;return m+':'+(r<1000?'0':'')+(r/100).toFixed(2)}
 function meMap(i){
-  var rows='',have=0,recs=0,t10=0,never=[],cnt=[],t,v;
+  var mode=state.mmode||'place',rows='',have=0,recs=0,t10=0,bd=0,ty=0,never=[],cnt=[],t,v;
   for(v=0;v<VN.length;v++)cnt.push(0);
   for(t=1;t<=35;t++){
     var cells='';
     for(v=1;v<=VN.length;v++){
       var l=CB[t+'_'+v]||[],p=-1;for(var q=0;q<l.length;q++)if(l[q][0]===i){p=q;break}
-      var bg,txt='',tip=TN[t-1]+' · '+VN[v-1]+': ';
+      var bg,fg='#111',txt='',tip=TN[t-1]+' · '+VN[v-1]+': ';
       if(p<0){bg='var(--line)';tip+='no time yet'}
-      else{have++;cnt[v-1]++;var pc=(p+1)/l.length;
-        if(p===0){bg='#f0b53a';txt='1';recs++}else if(p<10){bg='var(--accent)';txt=String(p+1);t10++}else if(pc<=.25)bg='#b9602a';else bg='#46525e';
-        tip+='#'+(p+1)+' of '+l.length+' ('+fmt(l[p][1])+')'}
-      cells+='<td data-tip="'+esc(tip)+'" style="padding:0!important;text-align:center"><button class="link" data-gtrack="'+t+'" data-gveh="'+(v-1)+'" aria-label="'+esc(tip)+'" style="display:block;width:100%;height:26px;margin:1px 0;border-radius:4px;background:'+bg+';color:#111;font:700 11px/26px var(--body);text-decoration:none">'+txt+'</button></td>';
+      else{have++;cnt[v-1]++;var pc=(p+1)/l.length*100;
+        if(p===0){bg='#f0b53a';recs++}else if(p<10){bg='#ff7a2f'}else{var cl=mapCol(Math.max(pc,15));bg=cl.bg;fg=cl.fg}
+        if(p<10)t10++;if(pc<=PTIERS[0].max)bd++;if(pc<=PTIERS[1].max)ty++;
+        txt=mode==='time'?mapShort(l[p][1]):mode==='pct'?Math.max(1,Math.round(pc))+'%':String(p+1);
+        tip+='#'+(p+1)+' of '+l.length+', top '+Math.max(1,Math.round(pc))+'% ('+fmt(l[p][1])+')'}
+      cells+='<td data-tip="'+esc(tip)+'" style="padding:0!important;text-align:center"><button class="link" data-gtrack="'+t+'" data-gveh="'+(v-1)+'" aria-label="'+esc(tip)+'" style="display:block;width:100%;height:26px;margin:1px 0;border-radius:4px;background:'+bg+';color:'+fg+';font:700 '+(mode==='time'?'10':'11')+'px/26px var(--body);text-decoration:none;letter-spacing:0;overflow:hidden">'+txt+'</button></td>';
     }
     rows+='<tr><td class="name" style="white-space:nowrap;font-size:13px;padding:0 8px 0 0!important">'+esc(TN[t-1])+'</td>'+cells+'</tr>';
   }
   VN.forEach(function(n,k){if(!cnt[k])never.push(n)});
   var head='<tr><th></th>'+VN.map(function(n,k){return '<th style="padding:2px 1px!important;text-align:center" title="'+esc(n)+'">'+vic(k)+'</th>'}).join('')+'</tr>';
-  return '<h2 class="sec">Your completion map</h2><div class="chips" style="margin-bottom:10px"><span class="chip">Boards entered <b>'+have+'</b> of '+(35*VN.length)+'</span><span class="chip">Class records <b>'+recs+'</b></span><span class="chip">Top 10s <b>'+t10+'</b></span></div>'+
-    '<div class="legend"><span><i class="sw" style="background:#f0b53a"></i>Class record</span><span><i class="sw" style="background:var(--accent)"></i>Top 10</span><span><i class="sw" style="background:#b9602a"></i>Top 25%</span><span><i class="sw" style="background:#46525e"></i>Entered</span><span><i class="sw" style="background:var(--line)"></i>No time</span></div>'+
-    '<div class="card scroll" style="padding:10px 12px"><table style="border-collapse:separate;border-spacing:2px 0;min-width:520px"><thead>'+head+'</thead><tbody>'+rows+'</tbody></table></div>'+
-    '<p class="note">Every track against every vehicle, using your place on that vehicle\'s board. Tap a square to open the board.'+(never.length?' You have never set a time in the <b>'+never.map(esc).join(', ')+'</b>.':'')+'</p>';
+  var grad='linear-gradient(90deg,'+[0,5,15,28,40,55,70,85,100].map(function(x){return mapCol(x).bg+' '+x+'%'}).join(',')+')';
+  var modes=[['place','Place'],['time','Time'],['pct','Top %']];
+  return '<h2 class="sec">Your completion map</h2><div class="chips" style="margin-bottom:10px"><span class="chip">Boards entered <b>'+have+'</b> of '+(35*VN.length)+'</span><span class="chip">Class records <b>'+recs+'</b></span><span class="chip">Top 10s <b>'+t10+'</b></span><span class="chip">In the top '+PTIERS[0].max+'% <b>'+bd+'</b></span><span class="chip">In the top '+PTIERS[1].max+'% <b>'+ty+'</b></span></div>'+
+    '<div class="tabs" role="tablist" style="margin:0 0 10px"><span class="note" style="align-self:center;margin:0 10px 0 0">Show</span>'+modes.map(function(m){return '<button data-mmode="'+m[0]+'" aria-current="'+(mode===m[0])+'">'+m[1]+'</button>'}).join('')+'</div>'+
+    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin:0 0 10px;font-size:13px"><span style="display:inline-flex;align-items:center;gap:6px"><i class="sw" style="background:#f0b53a"></i>Class record</span><span style="display:inline-flex;align-items:center;gap:6px"><i class="sw" style="background:#ff7a2f"></i>Top 10</span><span style="display:inline-flex;align-items:center;gap:6px"><i class="sw" style="background:var(--line)"></i>No time</span>'+
+    '<span style="flex:1 1 260px;min-width:220px"><span style="display:block;height:12px;border-radius:6px;background:'+grad+'"></span><span style="position:relative;display:block;height:16px;font-size:11px;opacity:.85"><span style="position:absolute;left:0">Best</span><span style="position:absolute;left:15%;transform:translateX(-50%)">Big Dog 15%</span><span style="position:absolute;left:40%;transform:translateX(-50%)">Tyler 40%</span><span style="position:absolute;right:0">Slowest</span></span></span></div>'+
+    '<div class="card scroll" style="padding:10px 12px"><table style="border-collapse:separate;border-spacing:2px 0;min-width:'+(mode==='time'?'700':'520')+'px"><thead>'+head+'</thead><tbody>'+rows+'</tbody></table></div>'+
+    '<p class="note">Every track against every vehicle, coloured by how far up that vehicle\'s board you are. Orange is the top, teal marks the Tyler range, and it fades to slate the further back you are, so a darker square is a board with room to climb. Tap a square to open it.'+(never.length?' You have never set a time in the <b>'+never.map(esc).join(', ')+'</b>.':'')+'</p>';
 }
 /* start page, no name needed: record of the week, tier breakdown, hot boards, most improved */
 var CHA=0,MERR=null;
@@ -2275,6 +2288,7 @@ function wire(){
     var pus=e.target.closest('[data-puse]');if(pus){var pw=pinsGet()[+pus.dataset.puse];if(pw){var pt=pw.my?parseT(pw.my):myBest(pw.t,pw.v);state.gt=pw.t;state.gv=pw.v;state.gr=-1;state.gtime=pt>0?fmt(pt):'';render();var gm=document.getElementById('gtm');if(gm)gm.scrollIntoView({block:'center'})}return}
     var r=e.target.closest('[data-racer]');if(r){openRacer(r.dataset.racer);return}
     var dm=e.target.closest('[data-dmode]');if(dm){state.dmode=dm.dataset.dmode;render();return}
+    var mm=e.target.closest('[data-mmode]');if(mm){state.mmode=mm.dataset.mmode;render();return}
     var rr=e.target.closest('[data-rerec]');if(rr){meRecPick(true);render();return}
     var rvb=e.target.closest('[data-rival]');if(rvb){var rk=+rvb.dataset.rival;rvSet(rk>-1?R[rk]:'');render();return}
     var mp=e.target.closest('[data-mepick]');if(mp){meSet(R[+mp.dataset.mepick]);state.mq='';render();window.scrollTo(0,0);return}

@@ -67,6 +67,17 @@ jobs:
           else
             python update/msa_update.py
           fi
+      - name: Post what changed to Discord
+        # Optional. Only runs if the Discord bot files are in the repo (the bot folder). A failure here never stops the update.
+        if: steps.decide.outputs.go == 'true' && hashFiles('bot/msabot/digest.py') != ''
+        continue-on-error: true
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          DIGEST_CHANNEL_ID: ${{ vars.DIGEST_CHANNEL_ID }}
+          DIGEST_ENABLED: ${{ vars.DIGEST_ENABLED }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io
+        run: PYTHONPATH=bot python -m msabot.digest --new docs --old git:HEAD
       - name: Save the new data
         if: steps.decide.outputs.go == 'true'
         run: |

@@ -127,23 +127,23 @@ def test_end_to_end():
 
 def test_race_end_to_end():
     h, site = make()
-    img = screenshot([("RACE RESULTS", 56), ("1   [BYE] Numinexx     2:04.96", 50), ("2   [BYE] Numinexx (1)  Disqualified", 50)])
-    cap = "Numinexx | Up in Smoke | Super Car | 2:04.96 | race | online | perks"
+    img = screenshot([("RACE RESULTS", 56), ("1   [BYE] Numinexx     2:20.00", 50), ("2   [BYE] Numinexx (1)  Disqualified", 50)])
+    cap = "Numinexx | Up in Smoke | Super Car | 2:20.00 | race | online | perks"
     r = h.handle(1, cap, [img])
     assert r.ok, r.text
     assert site.rows[-1]["kind"] == "r" and site.rows[-1]["online"] == "Y" and site.rows[-1]["perks"] == "Y"
-    assert "2:04.96" in r.text and "```" in r.text, r.text
+    assert "2:20.00" in r.text and "```" in r.text, r.text
     # a time attack caption without race words still works and does not touch the race board
-    no_mode = h.handle(2, "Tessa | Up in Smoke | Super Car | 2:04.96 | race", [img])
+    no_mode = h.handle(2, "Tessa | Up in Smoke | Super Car | 2:20.00 | race", [img])
     assert no_mode.ok and "Online, with perks" in no_mode.text, no_mode.text  # not said: online, with perks
     assert site.rows[-1]["online"] == "Y" and site.rows[-1]["perks"] == "Y"
     # a plain time attack caption on a RACE RESULTS screen is taken as a 3-lap time (online, with perks)
-    plain = h.handle(4, "Zed | Up in Smoke | Super Car | 2:04.96", [img])
+    plain = h.handle(4, "Zed | Up in Smoke | Super Car | 2:20.00", [img])
     assert plain.ok and site.rows[-1]["kind"] == "r" and site.rows[-1]["name"] == "Zed", plain.text
     assert "Online, with perks" in plain.text
     # wrong time on the screen: nothing added
     n = len(site.rows)
-    bad = h.handle(3, cap.replace("2:04.96", "2:03.00").replace("Numinexx", "Other"), [img])
+    bad = h.handle(3, cap.replace("2:20.00", "2:03.00").replace("Numinexx", "Other"), [img])
     assert not bad.ok and len(site.rows) == n
 
 
@@ -241,6 +241,13 @@ def test_track_nicknames():
     except ParseError:
         pass
     assert parse_caption("Zed | Baked | rig | 1:02.11", T, V)["vehicle_name"] == "Big Rig"
+
+
+def test_babes_of_mutilation():
+    for c in ["Zed | babes | Dirt Bike | 0:55.55", "Zed | Babes of Multiplication | Dirt Bike | 0:55.55",
+              "Zed babes of mutilation dirt bike 0:55.55"]:
+        p = parse_caption(c, T, V)
+        assert p["track_name"] == "Waves of Mutilation" and p["name"] == "Zed", c
 
 
 def test_rate_limit():
@@ -383,39 +390,39 @@ def test_delete_with_the_bin():
     # a time that was filed as a race time by default is taken back from the race board
     h.verify = lambda data, cs, track, name, kind, mode: type("R", (), dict(ok=(kind in ("r", "rr")), time_found=True,
                                                                                context_found=True, notes=[]))()
-    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [good])
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:20.00", [good])
     assert r.ok and site.rows[-1]["kind"] == "r"
     site.rows.clear()
     # the driver's time attack time is faster than a 3-lap time, but a RACE RESULTS screen is still taken as a race
     site.rows.append({"name": "Zed", "track": 24, "vehicle": 9, "cs": 5600, "kind": "ta", "online": None, "perks": None})
-    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [good])
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:20.00", [good])
     assert r.ok and site.rows[-1]["kind"] == "r", r.text
     site.rows.pop()
     h.verify = lambda data, cs, track, name, kind, mode: type("R", (), dict(ok=False, time_found=True, context_found=False, notes=[]))()
-    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [good])
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:20.00", [good])
     assert not r.ok
     site.rows.append({"name": "Zed", "track": 24, "vehicle": 9, "cs": 5600, "kind": "ta", "online": None, "perks": None})
-    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [good])
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:20.00", [good])
     assert not r.ok and "already has" in r.text   # not a race screen: the usual refusal
     site.rows.clear()
     h.verify = lambda data, cs, track, name, kind, mode: type("R", (), dict(ok=(kind in ("r", "rr")), time_found=True,
                                                                                context_found=True, notes=[]))()
-    h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [good])
-    assert "Removed" in h.remove("Zed | Up in Smoke | Super Car | 2:04.96", assumed_race=True) and site.rows == []
+    h.handle(1, "Zed | Up in Smoke | Super Car | 2:20.00", [good])
+    assert "Removed" in h.remove("Zed | Up in Smoke | Super Car | 2:20.00", assumed_race=True) and site.rows == []
 
 
 def test_record_lines():
     h, site = make()
-    img = screenshot([("UP IN SMOKE", 56), ("Zed 2:04.96", 50)])
+    img = screenshot([("UP IN SMOKE", 56), ("Zed 2:20.00", 50)])
     h.verify = lambda *a, **k: type("R", (), dict(ok=True, time_found=True, context_found=True, notes=[]))()
-    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [img])
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:20.00", [img])
     assert "WR, Super Car on Up in Smoke:** 0:51.22 by **elbrawlito13**" in r.text, r.text
-    r = h.handle(1, "Zed | Up in Smoke | Chopper | 0:30.00", [img])
+    r = h.handle(1, "Zed | Up in Smoke | Chopper | 0:50.00", [img])
     assert "that's your time!" in r.text
-    r = h.handle(2, "Amy | Up in Smoke | Super Car | 2:04.96 | race | online | perks", [img])
+    r = h.handle(2, "Amy | Up in Smoke | Super Car | 2:20.00 | race | online | perks", [img])
     assert "WR on this 3-lap board:**" in r.text and "WR in a Super Car" in r.text or "(Super Car)" in r.text or "WR on this 3-lap" in r.text
     h.verify = lambda data, cs, track, name, kind, mode: type("R", (), dict(ok=(kind != "rr"), time_found=True, context_found=True, notes=[]))()
-    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [img])  # refused: still shows the record
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:20.00", [img])  # refused: still shows the record
     assert not r.ok and "WR, Super Car on Up in Smoke" in r.text
     r = h.handle(3, "Bob | Welcome to the Neighbourhood | hardcore | 2:33.10", [img])
     assert "Hardcore WR, Welcome to the Neighbourhood:** 2:29.93" in r.text
@@ -424,18 +431,18 @@ def test_record_lines():
 def test_hardcore_screen_is_not_a_race():
     from msabot.verify import npc_count
     assert npc_count("1 Mash 2:29.15 2 Howitzer 2:45.49 3 Flameboy 4 Eight-Bit 5 Lucky 6 Vigilante") >= 3
-    assert npc_count("1 Numinexx 2:04.96 2 PAULOBAROCA 3 babsodus 4 hafa_dude") == 0
+    assert npc_count("1 Numinexx 2:20.00 2 PAULOBAROCA 3 babsodus 4 hafa_dude") == 0
     h, site = make()
     hard = screenshot([("RACE RESULTS", 56), ("1   Mash     2:29.15", 40), ("2   Howitzer   2:45.49", 40),
                        ("3   Flameboy   2:46.32", 40), ("4   Eight-Bit   2:48.47", 40), ("5   Vigilante   2:50.47", 40)])
     r = h.handle(1, "MrMagic6064 | Up in Smoke | Super Car | 2:29.15", [hard])
     assert not r.ok and "Hardcore" in r.text and site.rows == [], r.text
     # an ordinary race results screen is still taken as a race
-    race = screenshot([("RACE RESULTS", 56), ("1   Numinexx     2:04.96", 40), ("2   babsodus   2:45.28", 40)])
-    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:04.96", [race])
+    race = screenshot([("RACE RESULTS", 56), ("1   Numinexx     2:20.00", 40), ("2   babsodus   2:45.28", 40)])
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:20.00", [race])
     assert r.ok and site.rows[-1]["kind"] == "r", r.text
     # saying hardcore in the caption works on that screen
-    r = h.handle(2, "MrMagic6064 | Up in Smoke | hardcore | 2:29.15", [hard])
+    r = h.handle(2, "MrMagic6064 | Welcome to the Neighbourhood | hardcore | 2:29.15", [hard])
     assert r.ok and site.rows[-1]["kind"] == "h", r.text
 
 
@@ -456,6 +463,106 @@ def test_slash_only_switch():
     m["embeds"] = [{"image": {"url": "u1"}}]
     m["interaction_metadata"] = {"user": {"id": "77"}}
     assert [x["id"] for x in once.pending([m], time.time(), "999", None, True)] == ["3"]
+
+
+def test_fake_times_are_hidden_and_refused():
+    h, site = make()
+    img = screenshot([("UP IN SMOKE", 56), ("Zed 0:20.00", 50)])
+    h.verify = lambda *a, **k: type("R", (), dict(ok=True, time_found=True, context_found=True, notes=[]))()
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 0:35.00", [img])
+    assert not r.ok and "more than 20% faster" in r.text and site.rows == [], r.text
+    r = h.handle(1, "Zed | Up in Smoke | Super Car | 2:20.00 | race | online | perks", [img])
+    assert r.ok
+    r = h.handle(2, "Amy | Up in Smoke | Super Car | 0:40.00 | race | online | perks", [img])
+    assert not r.ok and len(site.rows) == 1
+    # a fake that is already in the database is left out of the boards
+    site.rows.append({"name": "Fake", "track": 24, "vehicle": 9, "cs": 100, "kind": "r", "online": "Y", "perks": "Y"})
+    site.rows.append({"name": "FakeTA", "track": 24, "vehicle": 9, "cs": 100, "kind": "ta", "online": None, "perks": None})
+    assert all(n != "Fake" for n, c in site.race_board(24, "Y", "Y", site.rows))
+    assert all(n != "FakeTA" for n, c in site.board(24, 9, site.rows))
+    from msabot.site import drop_glitches
+    assert drop_glitches([("a", 3825), ("b", 11333), ("c", 11400)]) == [("b", 11333), ("c", 11400)]
+    assert drop_glitches([("a", 11000), ("b", 11333)]) == [("a", 11000), ("b", 11333)]
+
+
+def test_leaderboard_commands():
+    from msabot import once
+    from msabot.query import Query, QueryError
+    h, site = make()
+    q = Query(site)
+    top = q.answer("top | ta | Up in Smoke | Super Car | 10")
+    assert len(top) == 1 and top[0].startswith("**Up in Smoke · Super Car** — Top 10 of") and "elbrawlito13" in top[0], top
+    assert len(q.answer("top | ta | Up in Smoke | Super Car | 0")) >= 2          # a full board is split into messages
+    assert all(len(m) <= 2000 for c in ["top | ta | Up in Smoke | any | 0", "records | any | Super Car", "empty | Y | Y | any",
+                                        "top | race | Up in Smoke | any | Y | Y | 0"] for m in q.answer(c))
+    anyv = q.answer("top | ta | Up in Smoke | any | 10")[0]
+    assert "Rally Car" in anyv and "any vehicle" in anyv
+    assert "Mudplugger" in q.answer("top | race | Up in Smoke | any | Y | Y | 10")[0]
+    try:
+        q.answer("top | race | Up in Smoke | Super Car | N | N | 10"); assert False
+    except QueryError as e:
+        assert "online with perks" in str(e)
+    rec = q.answer("records | Up in Smoke | any")[0]
+    assert "Super Car" in rec and "🏆" in rec and "Hardcore" in rec
+    assert "every track" in q.answer("records | any | Super Car")[0]
+    one = q.answer("records | Up in Smoke | Super Car")[0]
+    assert "Time attack record" in one and "3-lap record" in one
+    emp = " ".join(q.answer("empty | Y | Y | any"))
+    assert "have no time yet" in emp and "Bridge to Nowhere" in emp
+    tl = q.answer("tiers | ta | any")[0]
+    assert "Overall · vehicle tier list" in tl and "**S** (up to +2.5%)" in tl and "Monster Truck" in tl
+    rt = " ".join(q.answer("tiers | race | Up in Smoke"))
+    assert "online 3-lap race records" in rt and "Too few times" in rt and "(up to +4%)" in rt
+    assert "**S**" in q.answer("tiers | ta | Baked")[0]
+    d = " ".join(q.answer("driver | elbrawlito13"))
+    assert "**Tier: Big Dog**" in d and "Tracks done:** 35 of 35" in d and "Records held:" in d and "Best tracks:" in d
+    assert "Numinexx" in q.answer("driver | numinex")[0]                       # a unique partial name is found
+    try:
+        q.answer("driver | nobodyhere"); assert False
+    except QueryError as e:
+        assert "couldn't find" in str(e)
+    # a faked time is not counted as filling a class
+    site.rows.append({"name": "Fake", "track": 2, "vehicle": 2, "cs": 100, "kind": "r", "online": "Y", "perks": "Y"})
+    assert "Chopper" in " ".join(q.answer("empty | Y | Y | Bridge to Nowhere"))
+    try:
+        q.answer("top | ta | Nowhere Land | any | 10"); assert False
+    except QueryError:
+        pass
+    # through the bot loop: the 'looking that up' post becomes the answer
+    m = msg("5", 999, once.QUERY_PREFIX + "top | ta | Up in Smoke | Super Car | 10\n⏳ Looking that up.", None, bot=True)
+    api = FakeAPI([m], {})
+    once.run(h.cfg, api, h)
+    assert m["content"].startswith("**Up in Smoke · Super Car**"), m["content"]
+    assert once.pending([m], __import__("time").time(), "999") == []
+    bad = msg("6", 999, once.QUERY_PREFIX + "top | ta | Nowhere Land | any | 10\n⏳", None, bot=True)
+    api = FakeAPI([bad], {})
+    once.run(h.cfg, api, h)
+    assert "don't know that track" in bad["content"]
+
+
+def test_update_digest():
+    import copy
+    from msabot import digest
+    h, site = make()
+    core, boards = site.data()
+    c2, b2 = copy.deepcopy(core), copy.deepcopy(boards)
+    c2["names"].append("BrandNewGuy")
+    nid = len(c2["names"]) - 1
+    row = b2["trackBoards"]["1"][0]
+    row[2] -= 30
+    row[0] = nid
+    b2["classBoards"]["1_%d" % (row[1] + 1)][0] = [nid, row[2], row[3]]
+    b2["classBoards"]["2_3"].insert(0, [nid, b2["classBoards"]["2_3"][0][1] - 5, 1790000000])
+    msgs = digest.format_digest(digest.compare(core, boards, c2, b2), "2027-01-04", "https://example.github.io")
+    text = "\n".join(msgs)
+    assert "New track records" in text and "BrandNewGuy" in text and "New vehicle records" in text
+    assert "1 new driver" in text and "2 new or improved times" in text and "(was " in text
+    assert all(len(m) <= 1900 for m in msgs)
+    assert digest.format_digest(digest.compare(core, boards, core, boards)) == []   # nothing changed: nothing posted
+    # a glitch row in Joban's 3-lap data is not announced as a record
+    c3 = copy.deepcopy(core)
+    c3["race"]["YY_fast_5"]["rows"].insert(0, ["1", "Glitchy", "", "Super Car", "0:10.00", "2027-01-02"])
+    assert "Glitchy" not in "\n".join(digest.format_digest(digest.compare(core, boards, c3, boards)))
 
 
 def test_slash_posts():

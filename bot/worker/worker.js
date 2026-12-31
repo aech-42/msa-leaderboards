@@ -1,5 +1,5 @@
 // Route 666 slash commands: a tiny Cloudflare Worker.
-// It only shows the /addtime form, checks the answers, and posts a message with the screenshot.
+// It shows the /addtime, /leaderboard, /records, /empty, /tierlist and /driver forms, checks the answers, and posts a message with the screenshot.
 // The GitHub Action then reads the screenshot and adds the time, exactly like a captioned post.
 // Settings (Worker > Settings > Variables and Secrets):
 //   DISCORD_PUBLIC_KEY  (required)  from the Discord Developer Portal > General Information
@@ -15,6 +15,7 @@ const TRACKS = ["Welcome to the Neighbourhood", "Bridge to Nowhere", "Off the Ra
 const TRACK_ALIASES = {"Welcome to the Neighbourhood": ["neighbourhood", "neighborhood", "neighbourhod", "welcome", "wttn", "neighbour"], "Bridge to Nowhere": ["nowhere", "btn", "bridge to no where"], "Off the Rails": ["rails", "otr", "off rails"], "City Limits": ["city", "limits", "citylimit"], "Dock of the Bay": ["dock", "docks", "dotb", "cock of the bay", "dock of bay"], "Baked": ["bake"], "Maul Rats": ["maul", "rats", "mall rats", "mall rat", "maulrat"], "Aces High": ["aces", "ace high"], "Buena Vista": ["buena", "vista"], "Rubbernecking": ["rubber", "rubber necking", "rubbernecker", "rubbernecking"], "Credit Crunch": ["credit", "crunch"], "Rising Damp": ["rising", "damp"], "Mile High Club": ["mile", "mhc", "mile high"], "Road Warriors": ["road", "warriors", "warrior", "road warrior"], "Pier Pressure": ["pier", "pier pressue"], "Ship Shape": ["ship", "shit shape", "shipshape"], "Wargames": ["war games", "wargame", "war game"], "Waves of Mutilation": ["waves", "mutilation", "wom", "wave of mutilation", "waves of mutilatin"], "Suburban Shakedown": ["suburban", "shakedown", "subhuman shitclown", "subhuman", "shitclown", "sub shakedown"], "Terminal Velocity": ["terminal", "velocity"], "Retail Therapy": ["retail", "retail theropy", "retail therapy", "therapy", "theropy"], "End of the Line": ["eotl", "end of line", "the line"], "A Bridge Too Far": ["bridge too far", "btf", "bridge 2 far", "too far"], "Up in Smoke": ["smoke", "uis", "up n smoke"], "The End is Nigh": ["nigh", "end is nigh", "the end is near", "teein"], "Financial Ruin": ["financial", "ruin", "finacial ruin"], "High Way": ["highway", "hiway"], "Car Go": ["cargo", "car go"], "Double-Decker": ["double decker", "decker", "doubledecker", "double deck"], "Sea Spray": ["spray", "seaspray"], "Coach Party": ["coach", "coachparty"], "Mainlining": ["mainline", "main lining", "main line"], "Falling Down": ["falling", "fall down"], "Jailhouse Rock": ["jailhouse", "jail house", "jail", "jhr"], "Lunatics Unite": ["lunatics", "lunatic", "lunatic unite"]};
 const VEHICLES = ["Dirt Bike", "Chopper", "Superbike", "ATV", "Buggy", "Supermini", "Rally Car", "Muscle Car", "Super Car", "Racing Truck", "Mudplugger", "Big Rig", "Monster Truck"];
 const PREFIX = "📥 **Add time** — ";
+const QPREFIX = "🔎 **Leaderboard** — ";
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 const MAX_BYTES = 12 * 1024 * 1024;
 const EPHEMERAL = 64;
@@ -44,7 +45,8 @@ async function verified(request, body, publicKey) {
 }
 
 function pickTrack(text) {
-  const q = norm(text);
+  // "babes", "babes of multiplication", "babes of anything" all mean Waves of Mutilation
+  const q = norm(String(text).replace(/\bbabes?\b(\s+of\s+\w+)?/i, "Waves of Mutilation"));
   if (!q) return null;
   const exact = TRACKS.find((t) => norm(t) === q);
   if (exact) return exact;
@@ -74,9 +76,17 @@ function tidyName(text) {
   return n;
 }
 
+function focusedOption(opts) {
+  for (const o of opts || []) {
+    if (o.focused) return o;
+    const f = focusedOption(o.options);
+    if (f) return f;
+  }
+  return null;
+}
+
 function autocomplete(i) {
-  const sub = (i.data.options || [])[0] || {};
-  const focused = (sub.options || []).find((o) => o.focused);
+  const focused = focusedOption(i.data.options);
   if (!focused || focused.name !== "track") return json({ type: 8, data: { choices: [] } });
   const words = norm(focused.value || "").split(" ").filter(Boolean);
   const hits = TRACKS.filter((t) => words.every((w) => norm(t).includes(w))).slice(0, 25);
@@ -107,12 +117,75 @@ async function startBot(env) {
   }
 }
 
+// /leaderboard, /records and /empty: the Worker only checks the choices and posts a request; the bot fills it in.
+function query(i, env, ctx) {
+  const name = i.data.name;
+  const sub = (i.data.options || [])[0];
+  const o = {};
+  ((name === "leaderboard" ? (sub && sub.options) : i.data.options) || []).forEach((x) => { o[x.name] = x.value; });
+  const trackOf = (v, required) => {
+    if (v == null || v === "") return required ? null : "any";
+    return pickTrack(v);
+  };
+  const vehicleOf = (v) => (v == null || v === "" ? "any" : VEHICLES.find((x) => x === v) || null);
+  let caption;
+  if (name === "leaderboard") {
+    if (!sub || !["timeattack", "race", "hardcore"].includes(sub.name)) return say("I don't know that command.");
+    const track = trackOf(o.track, true);
+    if (!track) return say("I don't know that track. Start typing in the **track** box and pick one from the list.");
+    const size = [0, 10, 25, 50].includes(o.size) ? o.size : 10;
+    if (sub.name === "hardcore") {
+      caption = ["top", "hardcore", track, size].join(" | ");
+    } else {
+      const vehicle = vehicleOf(o.vehicle);
+      if (!vehicle) return say("Pick a **vehicle** from the list.");
+      if (sub.name === "timeattack") {
+        caption = ["top", "ta", track, vehicle, size].join(" | ");
+      } else {
+        const on = o.mode === "offline" ? "N" : "Y";
+        const pk = o.perks === "no perks" ? "N" : "Y";
+        caption = ["top", "race", track, vehicle, on, pk, size].join(" | ");
+      }
+    }
+  } else if (name === "driver") {
+    const who = tidyName(o.name);
+    if (!who) return say("The **name** must be 2 to 40 characters, with no links, @ or | in it.");
+    caption = ["driver", who].join(" | ");
+  } else if (name === "tierlist") {
+    const track = trackOf(o.track, false);
+    if (!track) return say("I don't know that track. Start typing in the **track** box and pick one from the list.");
+    caption = ["tiers", o.mode === "race" ? "race" : "ta", track].join(" | ");
+  } else if (name === "records") {
+    const track = trackOf(o.track, false);
+    if (!track) return say("I don't know that track. Start typing in the **track** box and pick one from the list.");
+    const vehicle = vehicleOf(o.vehicle);
+    if (!vehicle) return say("Pick a **vehicle** from the list.");
+    if (track === "any" && vehicle === "any") return say("Pick a **track**, a **vehicle**, or both.");
+    caption = ["records", track, vehicle].join(" | ");
+  } else {
+    const track = trackOf(o.track, false);
+    if (!track) return say("I don't know that track. Start typing in the **track** box and pick one from the list.");
+    const on = o.mode === "offline" ? "N" : "Y";
+    const pk = o.perks === "no perks" ? "N" : "Y";
+    caption = ["empty", on, pk, track].join(" | ");
+  }
+  if (ctx && ctx.waitUntil) ctx.waitUntil(startBot(env));
+  return json({
+    type: 4,
+    data: {
+      content: QPREFIX + caption + "\n⏳ Looking that up. This message will turn into the answer within a minute or so.",
+      allowed_mentions: { parse: [] },
+    },
+  });
+}
+
 function command(i, env, ctx) {
   if (!i.guild_id) return say("Please use this in a server channel, not in a private message.");
   const allowed = String(env.ALLOWED_CHANNELS || "").split(/[\s,;]+/).filter(Boolean);
   if (allowed.length && !allowed.includes(i.channel_id)) {
     return say("Please use this command in " + allowed.map((c) => `<#${c}>`).join(" or ") + ".");
   }
+  if (["leaderboard", "records", "empty", "tierlist", "driver"].includes(i.data.name)) return query(i, env, ctx);
   const sub = (i.data.options || [])[0];
   if (!sub || !["timeattack", "race", "hardcore"].includes(sub.name)) return say("I don't know that command.");
   const o = {};

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from . import board as boardmod
 from .parse import ParseError, fmt_cs, parse_caption
+from .site import too_fast
 from .verify_consts import NPC_MIN
 
 
@@ -165,6 +166,12 @@ class Handler:
         hard = p["kind"] == "h"
         if mine is not None and mine <= p["cs"]:  # only possible when the picture turned it into a race time
             return self._already(p, added, before, label, mine)
+
+        top = before[0][1] if before else 0
+        if too_fast(p["cs"], top, 9000 if race else 2500):
+            return Reply(False, "**%s** is more than 20%% faster than the current best on %s (%s), so I think the time "
+                         "is wrong and I haven't added it. Please check it." % (fmt_cs(p["cs"]), label, fmt_cs(top)) if top else
+                         "**%s** is too fast to be a real time, so I haven't added it." % fmt_cs(p["cs"]))
 
         try:
             self.site.post_time(p["name"], p["track"], 1 if hard else p["vehicle"], p["cs"], p["kind"], p.get("on"), p.get("pk"))

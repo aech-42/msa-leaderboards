@@ -7,7 +7,7 @@ create table if not exists bot_secrets (key text primary key, value text not nul
 alter table bot_secrets enable row level security;   -- no policies: the public key can't read it
 
 insert into bot_secrets (key, value)
-values ('delete_phrase', 'facebucketcheesemachine')                  -- <<< CHANGE ME
+values ('delete_phrase', 'CHANGE ME to a long random phrase')                  -- <<< CHANGE ME
 on conflict (key) do update set value = excluded.value;
 
 create or replace function delete_added_time(

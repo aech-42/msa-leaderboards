@@ -141,3 +141,22 @@ If `DELETE_SECRET` isn't set, the bot works as before and offers no 🗑️. Kee
 ## Slash commands only
 
 To accept times only through `/addtime` (and ignore plain screenshot posts), add a repository **variable** (not a secret) in GitHub: Settings > Secrets and variables > Actions > **Variables** tab > New repository variable, name `SLASH_ONLY`, value `true`. Set it to `false` or delete it to allow caption posts again. Posts ignored this way get no reply or reaction.
+
+## Looking at leaderboards from Discord
+
+Three more slash commands (register them with the **Register slash commands** workflow, and paste the new `worker.js`):
+- `/leaderboard timeattack|race|hardcore` with a track (start typing), an optional vehicle, and Top 10 / 25 / 50 / Full.
+- `/records` for a track (every vehicle's record, plus the 3-lap and hardcore records), a vehicle (its record on every track), or both.
+- `/tierlist` for a vehicle tier list from the records, for one track or overall (time attack records, or online 3-lap race records with perks). The tier bands are the same as the Tiers tab on the site.
+- `/driver <name>` for a player card: tier (Big Dog, Tyler or Mash), tracks completed, overall rank, records held, and best and weakest tracks. A partial name works if it matches one driver; otherwise it suggests close names.
+- `/empty` for the 3-lap boards that have no time yet, and which vehicles are missing (online with perks is exact).
+
+The Worker posts a "looking that up" message and the bot turns it into the answer within about a minute.
+
+## Leaderboard update post
+
+After the leaderboard data updates (monthly by default, or whatever `MSA_FREQUENCY` says), the bot posts a short summary in the channel: new track, vehicle, 3-lap and hardcore records, new top-10 entries, a new overall leader, and totals. Nothing is posted if nothing changed. It uses the `DISCORD_TOKEN` and `CHANNEL_ID` secrets you already have.
+
+- To post in only one channel, add a repository **variable** (Variables tab) named `DIGEST_CHANNEL_ID` with that channel's ID (comma separated for several).
+- To turn it off, add the variable `DIGEST_ENABLED` with the value `false`.
+- A failure here never stops the data update.

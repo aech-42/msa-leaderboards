@@ -1,4 +1,4 @@
-"""Registers the /addtime slash command with Discord. Run once (the 'Register slash commands'
+"""Registers the slash commands (/addtime, /leaderboard, /records, /empty, /tierlist, /driver) with Discord. Run once (the 'Register slash commands'
 workflow does it), and again only if the command itself changes."""
 import json
 import sys
@@ -27,7 +27,14 @@ def build(vehicles):
                                                               {"name": "Offline", "value": "offline"}])
     perks = _opt("perks", "With or without perks (default: with perks)", 3, required=False, choices=[{"name": "With perks", "value": "perks"},
                                                                 {"name": "Without perks", "value": "no perks"}])
-    return [{
+    size = _opt("size", "How many rows (default: top 10)", 4, required=False,
+                choices=[{"name": "Top 10", "value": 10}, {"name": "Top 25", "value": 25},
+                         {"name": "Top 50", "value": 50}, {"name": "Full leaderboard", "value": 0}])
+    veh_opt = _opt("vehicle", "A vehicle (leave out for any vehicle)", 3, required=False,
+                   choices=[{"name": v, "value": v} for v in vehicles])
+    track_opt = _opt("track", "Start typing the track name", 3, autocomplete=True)
+    track_any = _opt("track", "A track (leave out for every track)", 3, required=False, autocomplete=True)
+    commands = [{
         "name": CMD, "type": 1,
         "description": "Add a time to Route 666 from a screenshot",
         "dm_permission": False,
@@ -39,7 +46,37 @@ def build(vehicles):
             {"name": "hardcore", "description": "Add a hardcore time", "type": 1,
              "options": [shot, driver, track, time_]},
         ],
+    }, {
+        "name": "leaderboard", "type": 1, "dm_permission": False,
+        "description": "Show a Route 666 leaderboard",
+        "options": [
+            {"name": "timeattack", "description": "A time attack leaderboard", "type": 1,
+             "options": [track_opt, veh_opt, size]},
+            {"name": "race", "description": "A 3-lap race leaderboard", "type": 1,
+             "options": [track_opt, veh_opt, mode, perks, size]},
+            {"name": "hardcore", "description": "A hardcore leaderboard", "type": 1,
+             "options": [track_opt, size]},
+        ],
+    }, {
+        "name": "records", "type": 1, "dm_permission": False,
+        "description": "Show the records for a track, a vehicle, or both",
+        "options": [track_any, veh_opt],
+    }, {
+        "name": "empty", "type": 1, "dm_permission": False,
+        "description": "Show which 3-lap leaderboards have no time yet, and for which vehicles",
+        "options": [mode, perks, track_any],
+    }, {
+        "name": "tierlist", "type": 1, "dm_permission": False,
+        "description": "Vehicle tier list from the records, for a track or overall",
+        "options": [track_any, _opt("mode", "Which records to use (default: time attack)", 3, required=False,
+                                    choices=[{"name": "Time attack records", "value": "timeattack"},
+                                             {"name": "Online 3-lap race records (with perks)", "value": "race"}])],
+    }, {
+        "name": "driver", "type": 1, "dm_permission": False,
+        "description": "A driver's card: tier, records held, best and weakest tracks",
+        "options": [_opt("name", "The driver's name as it appears on the leaderboards", 3, min_length=2, max_length=40)],
     }]
+    return commands
 
 
 def main():

@@ -15,6 +15,7 @@ MAX_AGE = 48 * 3600
 DONE = ("✅", "❌", "⚠️", "⏳", "ℹ️")
 NUMBERS = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"]  # reacted for a top ten place
 HELP_WORDS = ("!route666", "!help", "!times")
+QUERY_PREFIX = "🔎 **Leaderboard** — "  # what the Worker puts at the start of /leaderboard, /records and /empty posts
 SLASH_PREFIX = "📥 **Add time** — "  # what the Worker puts at the start of an /addtime post
 HELP = ("**Route 666 times bot**\nPost your in-game screenshot with a caption like:\n"
         "`YourName | Track | Vehicle | 0:52.43`\n"
@@ -54,6 +55,16 @@ def slash(m, bot_id):
     urls = [(e.get("image") or {}).get("url") for e in m.get("embeds", []) if e.get("image")]
     urls = [u for u in urls if u]
     return int(who["id"]), content[len(SLASH_PREFIX):].split("\n")[0].strip(), urls
+
+
+def query_slash(m, bot_id):
+    """A /leaderboard, /records or /empty post made by our own Worker: returns the caption, or None."""
+    if not bot_id or str(m.get("author", {}).get("id")) != str(bot_id):
+        return None
+    content = m.get("content", "")
+    if not content.startswith(QUERY_PREFIX):
+        return None
+    return content[len(QUERY_PREFIX):].split("\n")[0].strip()
 
 
 def incomplete_check(site):
@@ -130,7 +141,7 @@ def pending(messages, now, bot_id=None, incomplete=None, slash_only=False):
         if _handled(m) or now - _ts(m) > MAX_AGE:
             continue
         if m.get("author", {}).get("bot"):
-            if slash(m, bot_id):
+            if slash(m, bot_id) or query_slash(m, bot_id):
                 out.append(m)
             continue
         if m.get("content", "").strip().lower() in HELP_WORDS:
@@ -138,6 +149,39 @@ def pending(messages, now, bot_id=None, incomplete=None, slash_only=False):
         elif _images(m) and not slash_only and not (incomplete and incomplete(m.get("content", ""))):
             out.append(m)
     return sorted(out, key=_ts)
+
+
+def answer_query(api, handler, m, caption, log=print):
+    """Fills in a /leaderboard, /records or /empty post: the 'looking that up' message becomes the answer."""
+    from .query import Query, QueryError
+    mid = m["id"]
+    try:
+        api.react(mid, "⏳")  # claims it so a later run never answers twice
+    except Exception as e:
+        log("reaction failed: %r" % e)
+    final = "✅"
+    try:
+        msgs = Query(handler.site).answer(caption)
+    except QueryError as e:
+        final, msgs = "❌", [str(e)]
+    except Exception as e:
+        log("query failed on message %s: %r" % (mid, e))
+        final, msgs = "⚠️", ["Something went wrong on my side. Please try again later."]
+    try:
+        api.edit(mid, msgs[0])
+    except Exception as e:
+        log("edit failed, replying instead: %r" % e)
+        api.reply(mid, msgs[0])
+    for extra in msgs[1:]:
+        try:
+            api.reply(mid, extra)
+        except Exception as e:
+            log("reply failed: %r" % e)
+    try:
+        api.react(mid, final)
+        api.unreact(mid, "⏳")
+    except Exception as e:
+        log("reaction failed: %r" % e)
 
 
 def run(cfg, api, handler, now=None, log=print):
@@ -171,6 +215,11 @@ def run(cfg, api, handler, now=None, log=print):
     todo = pending(msgs, now, bot_id, incomplete_check(handler.site), handler.cfg.slash_only)
     for m in todo:
         mid = m["id"]
+        qcap = query_slash(m, bot_id)
+        if qcap is not None:
+            answer_query(api, handler, m, qcap, log)
+            done += 1
+            continue
         sl = slash(m, bot_id)
         if not sl and m.get("content", "").strip().lower() in HELP_WORDS and not _images(m):
             api.react(mid, "ℹ️")

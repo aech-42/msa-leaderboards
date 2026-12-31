@@ -55,6 +55,11 @@ class DiscordAPI:
             "content": text[:1900], "message_reference": {"message_id": message_id, "fail_if_not_exists": False},
             "allowed_mentions": allowed}).json()
 
+    def send(self, text):
+        """A plain post in the channel (used for the leaderboard update digest)."""
+        return self._call("POST", "/channels/%s/messages" % self.channel,
+                          json={"content": text[:1900], "allowed_mentions": {"parse": []}}).json()
+
     def message(self, message_id):
         return self._call("GET", "/channels/%s/messages/%s" % (self.channel, message_id)).json()
 

@@ -38,6 +38,16 @@ class Site:
                     raise
         return self._core, self._boards
 
+    def race_vehicle(self):
+        """race_vehicle.json: every driver's best 3-lap time per track and vehicle (online, with perks only)."""
+        if getattr(self, "_rv", None) is None or time.time() - getattr(self, "_rvat", 0) > CACHE_SECONDS:
+            try:
+                self._rv, self._rvat = self._get_json("race_vehicle.json"), time.time()
+            except Exception:
+                if getattr(self, "_rv", None) is None:
+                    self._rv = {"n": [], "b": {}}
+        return self._rv
+
     # ---- shared added times (Supabase) ----
     def _headers(self, extra=None):
         h = {"apikey": self.cfg.supabase_key, "Content-Type": "application/json"}
@@ -89,10 +99,11 @@ class Site:
             if r[1] == CAP_CS:
                 continue
             best[names[r[0]].lower()] = (names[r[0]], r[1])
+        ref = min((v[1] for v in best.values()), default=0)
         for a in (added if added is not None else self.added_times()):
             if a.get("kind", "ta") != "ta":
                 continue
-            if int(a["track"]) != track or int(a["vehicle"]) != vehicle or a["cs"] == CAP_CS:
+            if int(a["track"]) != track or int(a["vehicle"]) != vehicle or a["cs"] == CAP_CS or too_fast(a["cs"], ref, 2500):
                 continue
             k = str(a["name"]).lower()
             if k not in best or a["cs"] < best[k][1]:
@@ -108,10 +119,11 @@ class Site:
             if r[2] == CAP_CS:
                 continue
             best[names[r[0]].lower()] = (names[r[0]], r[2])
+        ref = min((v[1] for v in best.values()), default=0)
         for a in (added if added is not None else self.added_times()):
             if a.get("kind", "ta") != "ta":
                 continue
-            if int(a["track"]) != track or a["cs"] == CAP_CS:
+            if int(a["track"]) != track or a["cs"] == CAP_CS or too_fast(a["cs"], ref, 2500):
                 continue
             k = str(a["name"]).lower()
             if k not in best or a["cs"] < best[k][1]:
@@ -130,10 +142,12 @@ class Site:
             k = row[1].lower()
             if k not in best or cs < best[k][1]:
                 best[k] = (row[1], cs)
+        best = {k: v for k, v in best.items() if v in drop_glitches(best.values())}
+        ref = min((v[1] for v in best.values()), default=0)
         for a in (added if added is not None else self.added_times()):
             if a.get("kind") != "r" or int(a["track"]) != track:
                 continue
-            if (a.get("online") or "Y") != on or (a.get("perks") or "Y") != pk or a["cs"] == CAP_CS:
+            if (a.get("online") or "Y") != on or (a.get("perks") or "Y") != pk or a["cs"] == CAP_CS or too_fast(a["cs"], ref, 9000):
                 continue
             k = str(a["name"]).lower()
             if k not in best or a["cs"] < best[k][1]:
@@ -151,9 +165,11 @@ class Site:
             cs = parse_time(row[4])
             if cs is not None and cs != CAP_CS:
                 rows.append((row[1], cs, row[3]))
+        rows = drop_glitches(rows)
+        ref = min((r[1] for r in rows), default=0)
         vehicles = core["vehicles"]
         for a in (added if added is not None else self.added_times()):
-            if a.get("kind") != "r" or int(a["track"]) != track or a["cs"] == CAP_CS:
+            if a.get("kind") != "r" or int(a["track"]) != track or a["cs"] == CAP_CS or too_fast(a["cs"], ref, 9000):
                 continue
             if (a.get("online") or "Y") != on or (a.get("perks") or "Y") != pk:
                 continue
@@ -173,13 +189,93 @@ class Site:
                 continue
             n = names[r[1]] if isinstance(r[1], int) else str(r[1])
             best[n.lower()] = (n, r[2])
+        ref = min((v[1] for v in best.values()), default=0)
         for a in (added if added is not None else self.added_times()):
-            if a.get("kind") != "h" or int(a["track"]) != track or a["cs"] == CAP_CS:
+            if a.get("kind") != "h" or int(a["track"]) != track or a["cs"] == CAP_CS or too_fast(a["cs"], ref, 2500):
                 continue
             k = str(a["name"]).lower()
             if k not in best or a["cs"] < best[k][1]:
                 best[k] = (str(a["name"]), int(a["cs"]))
         return sorted(best.values(), key=lambda x: x[1])
+
+    # ---- boards for the /leaderboard, /records and /empty commands ----
+    def race_class_board(self, track, vehicle, added=None):
+        """3-lap times, online with perks, in one vehicle class: [(name, cs)] fastest first."""
+        core, _ = self.data()
+        rv = self.race_vehicle()
+        best = {}
+        for r in rv["b"].get("%d_%d" % (track, vehicle), []):
+            if r[1] == CAP_CS:
+                continue
+            n = rv["n"][r[0]]
+            best[n.lower()] = (n, r[1])
+        glitch = set(self.race_hidden(track))
+        best = {k: v for k, v in best.items() if (v[0].lower(), v[1]) not in glitch}
+        ref = min((v[1] for v in best.values()), default=0)
+        for a in (added if added is not None else self.added_times()):
+            if a.get("kind") != "r" or int(a["track"]) != track or int(a["vehicle"]) != vehicle:
+                continue
+            if (a.get("online") or "Y") != "Y" or (a.get("perks") or "Y") != "Y" or a["cs"] == CAP_CS or too_fast(a["cs"], ref, 9000):
+                continue
+            k = str(a["name"]).lower()
+            if k not in best or a["cs"] < best[k][1]:
+                best[k] = (str(a["name"]), int(a["cs"]))
+        return sorted(best.values(), key=lambda x: x[1])
+
+    def race_hidden(self, track):
+        """(name_lower, cs) of Joban's online-with-perks 3-lap rows hidden as glitches on this track."""
+        core, _ = self.data()
+        d = core.get("race", {}).get("YY_fast_%d" % track)
+        rows = []
+        for row in (d["rows"] if d else []):
+            cs = parse_time(row[4])
+            if cs is not None and cs != CAP_CS:
+                rows.append((row[1].lower(), cs))
+        kept = drop_glitches(rows)
+        return [r for r in rows if r not in kept]
+
+    def track_board_vehicles(self, track, added=None):
+        """Best time per driver on a track in any vehicle, with the vehicle: [(name, cs, vehicle_name)]."""
+        core, _ = self.data()
+        best = {}
+        for v in range(1, len(core["vehicles"]) + 1):
+            for n, c in self.board(track, v, added):
+                if n.lower() not in best or c < best[n.lower()][1]:
+                    best[n.lower()] = (n, c, core["vehicles"][v - 1])
+        return sorted(best.values(), key=lambda x: x[1])
+
+    def race_vehicle_names(self, track, on, pk, added=None):
+        """Vehicle names that have a 3-lap time on this board. Exact for online with perks; for the other modes
+        only each driver's best is known, so a class can be missing here and still have slower times."""
+        core, _ = self.data()
+        if on == "Y" and pk == "Y":
+            return {core["vehicles"][v - 1] for v in range(1, len(core["vehicles"]) + 1)
+                    if self.race_class_board(track, v, added)}
+        d = core.get("race", {}).get("%s%s_fast_%d" % (on, pk, track))
+        have = {row[3] for row in (d["rows"] if d else [])}
+        vehicles = core["vehicles"]
+        for a in (added if added is not None else self.added_times()):
+            if a.get("kind") == "r" and int(a["track"]) == track and (a.get("online") or "Y") == on and (a.get("perks") or "Y") == pk:
+                v = int(a.get("vehicle") or 0)
+                if 1 <= v <= len(vehicles):
+                    have.add(vehicles[v - 1])
+        return have
+
+
+def too_fast(cs, ref, floor):
+    """A time added here is hidden when it is more than 20% faster than the board's best, or under a floor."""
+    return cs < floor or (ref and cs < ref * 0.8)
+
+
+def drop_glitches(rows):
+    """rows: [(name, cs, ...)]. Joban's 3-lap rows whose time is under half of the next driver's are glitches."""
+    rows = list(rows)
+    for _ in range(5):
+        cs = sorted(r[1] for r in rows)
+        if len(cs) < 2 or not cs[0] < cs[1] * 0.5:
+            break
+        rows = [r for r in rows if r[1] != cs[0]]
+    return rows
 
 
 def parse_time(t):

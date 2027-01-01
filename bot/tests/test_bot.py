@@ -669,6 +669,14 @@ def test_laps_board():
              [1, 0, 0, 9000, -2000, new], [0, 1, 0, 10000, None, old], [1, 1, 0, 10500, None, old], [2, 1, 0, 12000, None, new]]
     moves, joined, total = ab._overall(core2, boards2, hist2, 2_000_000)
     assert moves == [("Bob", 2, 1)] and joined == [("Cat", 3)] and total == 3, (moves, joined, total)
+    # glitch times never show: under a minute, or less than half of the next driver's time
+    rv2 = {"n": ["Ann", "Bob", "Cat", "Dan"], "b": {"1_1": [[3, 100, "2026-12-22"], [0, 15000, "2026-12-20"], [1, 15300, "2026-06-01"]],   # 0:01.00 glitch
+                                                  "1_2": [[2, 4000, "2026-12-21"]],                                                    # lone glitch: board stays empty
+                                                  "2_1": [[1, 7000, "2026-12-19"], [0, 17000, "2026-12-18"]]}}                         # 1:10 vs 2:50: under half
+    e2 = lb.build(core, rv2, "")
+    f2 = {x["name"]: x["value"] for x in e2["fields"]}
+    assert "Dan" not in json.dumps(e2) and "0:01.00" not in json.dumps(e2) and "0:40.00" not in json.dumps(e2) and "0:70" not in json.dumps(e2)
+    assert "1:10.00" not in json.dumps(e2) and "**Alpha** · V1: 2:30.00 by Ann" in f2["New records"] and "**2** of 4 boards have no time yet" in f2["Empty boards"], f2
     # pictures come from the site itself, and only when there is a site address
     assert e["image"]["url"] == "https://x.test/dc/1.jpg?v=4" and "thumbnail" not in e, (e.get("thumbnail"), e.get("image"))
     from PIL import Image as _I

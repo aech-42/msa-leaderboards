@@ -16,9 +16,11 @@ import sys
 
 from .digest import load
 from .parse import fmt_cs
+from .site import drop_glitches
 from .records_board import channel_ids, publish_all, add_art, _gap
 
 MARK = "Route 666 3 laps board"
+MIN_LAP_CS = 6000      # no 3-lap race is under a minute (the fastest real ones are about 1:47)
 WINDOW_DAYS = 30
 
 
@@ -38,7 +40,8 @@ def build(core, rv, site_url=""):
     boards = {}
     for k, rows in (rv.get("b") or {}).items():
         t, v = k.split("_")
-        rows = [(r[0], r[1], _day(r[2])) for r in rows if _day(r[2])]
+        rows = [(r[0], r[1], _day(r[2])) for r in rows if _day(r[2]) and r[1] >= MIN_LAP_CS]
+        rows = drop_glitches(rows)     # and a leading time under half of the next driver's is a glitch too
         if rows:
             boards[(int(t), int(v))] = sorted(rows, key=lambda r: r[1])
     every = [(t, v) for t in range(1, len(tracks) + 1) for v in range(1, len(vehicles) + 1)]

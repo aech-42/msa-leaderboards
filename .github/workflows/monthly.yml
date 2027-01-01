@@ -51,7 +51,7 @@ jobs:
       - if: steps.decide.outputs.go == 'true'
         uses: actions/checkout@v4
       - if: steps.decide.outputs.go == 'true'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - if: steps.decide.outputs.go == 'true'

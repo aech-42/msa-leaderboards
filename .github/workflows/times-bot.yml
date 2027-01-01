@@ -33,7 +33,7 @@ jobs:
       VERIFY_MODE: ${{ vars.VERIFY_MODE || 'any_name' }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Quick look for new posts

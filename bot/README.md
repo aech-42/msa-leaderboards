@@ -180,6 +180,10 @@ Posted and edited the same way as the records board, in the same channel unless 
 
 Same channel and same way of working. Uses the online 3-lap boards with perks, the ones that have a board for every vehicle. It shows recent uploads, new records (with the margin over second place; boards that got their first time ever are counted apart), empty boards (the count, the emptiest track and a few to fill, the same few all week), and the most active drivers in the last 30 days. Each driver is on a board once with their best time, so an upload here means a time that is now that driver's best. Override the channel with `LAPS_CHANNEL_ID`; set `LAPS_ENABLED` to `false` to switch it off.
 
+## Posting the boards in more than one channel
+
+`RECORDS_CHANNEL_ID`, `ACTIVITY_CHANNEL_ID` and `LAPS_CHANNEL_ID` each accept one channel ID or several, separated by commas or spaces (for example `1588636703914983588, 1234567890123456789`). The bot keeps one copy of the message in each channel, pinned and edited in place. The bot has to be in each server with the permissions above. If one channel fails (missing permission, bot not in that server), the others still update, and the manual workflow shows red so you notice. If a channel is removed from the list, its old copy is left where it is and simply stops updating, so delete it by hand.
+
 ## Leaderboard update post
 
 After the leaderboard data updates (monthly by default, or whatever `MSA_FREQUENCY` says), the bot posts a short summary in the channel: new track, vehicle, 3-lap and hardcore records, new top-10 entries, a new overall leader, and totals. Nothing is posted if nothing changed. It uses the `DISCORD_TOKEN` and `CHANNEL_ID` secrets you already have.

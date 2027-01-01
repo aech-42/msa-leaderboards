@@ -16,7 +16,7 @@ import sys
 
 from .digest import load
 from .parse import fmt_cs
-from .records_board import publish, add_art, _gap
+from .records_board import channel_ids, publish_all, add_art, _gap
 
 MARK = "Route 666 3 laps board"
 WINDOW_DAYS = 30
@@ -130,17 +130,11 @@ def main(argv=None):
         print("The 3 laps board is switched off (LAPS_ENABLED=false).")
         return bad
     token = os.environ.get("DISCORD_TOKEN", "")
-    channel = (os.environ.get("LAPS_CHANNEL_ID") or os.environ.get("RECORDS_CHANNEL_ID") or "").strip()
-    if not token or not channel:
+    channels = channel_ids(os.environ.get("LAPS_CHANNEL_ID") or os.environ.get("RECORDS_CHANNEL_ID"))
+    if not token or not channels:
         print("No DISCORD_TOKEN or channel set, so the 3 laps board was not updated.")
         return bad
-    from .discord_api import DiscordAPI
-    try:
-        print("3 laps board %s in channel %s." % (publish(DiscordAPI(token, channel), embed, MARK), channel))
-    except Exception as e:
-        print("::warning::Could not update the 3 laps board in channel %s: %s" % (channel, e))
-        return bad
-    return 0
+    return bad if publish_all(token, channels, embed, MARK, "3 laps board") else 0
 
 
 if __name__ == "__main__":

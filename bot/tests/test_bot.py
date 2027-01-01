@@ -670,9 +670,36 @@ def test_laps_board():
     moves, joined, total = ab._overall(core2, boards2, hist2, 2_000_000)
     assert moves == [("Bob", 2, 1)] and joined == [("Cat", 3)] and total == 3, (moves, joined, total)
     # pictures come from the site itself, and only when there is a site address
-    assert e["thumbnail"]["url"] == "https://x.test/brand.png" and e["image"]["url"] == "https://x.test/tr/1.jpg", (e.get("thumbnail"), e.get("image"))
-    assert "image" not in lb.build(core, rv, "") and "thumbnail" not in lb.build(core, rv, "")
+    assert e["thumbnail"]["url"] == "https://x.test/tr/1.jpg" and "image" not in e, (e.get("thumbnail"), e.get("image"))   # small picture only: a big one narrows the message
+    assert "thumbnail" not in lb.build(core, rv, "") and rb.add_art({}, "https://x.test", None)["thumbnail"]["url"] == "https://x.test/brand.png"
     print("ok test_laps_board")
+
+
+def test_boards_many_channels():
+    """Each board can go to several channels: one copy per channel, and one failing channel never stops the rest."""
+    from msabot import records_board as rb, discord_api as da
+    assert rb.channel_ids("111, 222;333 111 x") == ["111", "222", "333"] and rb.channel_ids("") == [] and rb.channel_ids(None) == []
+    log = []
+    class Fake:
+        def __init__(self, token, channel): self.channel = channel
+        def me(self): return {"id": "BOT"}
+        def pins(self):
+            if self.channel == "222": raise RuntimeError("403")
+            return []
+        def messages(self, n=50):
+            if self.channel == "222": raise RuntimeError("Discord said 403")
+            return []
+        def send_embed(self, emb): log.append(("send", self.channel)); return {"id": "M" + self.channel}
+        def edit_embed(self, mid, emb): log.append(("edit", self.channel))
+        def pin(self, mid): log.append(("pin", self.channel))
+    real = da.DiscordAPI
+    da.DiscordAPI = Fake
+    try:
+        bad = rb.publish_all("tok", ["111", "222", "333"], {"footer": {"text": "x"}}, rb.MARK, "Records board")
+    finally:
+        da.DiscordAPI = real
+    assert bad == 1 and log == [("send", "111"), ("pin", "111"), ("send", "333"), ("pin", "333")], (bad, log)
+    print("ok test_boards_many_channels")
 
 
 def test_update_digest():

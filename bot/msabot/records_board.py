@@ -39,14 +39,16 @@ def _age(days):
 
 
 def add_art(embed, site_url, track=None):
-    """Pictures for an embed, served from the site itself (GitHub Pages): the logo as the small picture, and a
-    photo of the track the message is about as the big one. Skipped when there is no site address."""
+    """A small picture for an embed, served from the site itself (GitHub Pages): a photo of the track the message
+    is about, else the logo. It is a thumbnail on purpose: a big embed image smaller than the embed would make
+    Discord shrink the whole message to that image's width. Skipped when there is no site address."""
     if not site_url:
         return embed
     base = site_url.rstrip("/")
-    embed["thumbnail"] = {"url": base + "/brand.png"}
     if track and 1 <= int(track) <= 35:
-        embed["image"] = {"url": "%s/tr/%d.jpg" % (base, int(track))}
+        embed["thumbnail"] = {"url": "%s/tr/%d.jpg" % (base, int(track))}
+    else:
+        embed["thumbnail"] = {"url": base + "/brand.png"}
     return embed
 
 
@@ -185,6 +187,29 @@ def publish(api, embed, mark=MARK):
         return "posted, but could not pin it (%s); it gives the bot a way to find it again" % e
 
 
+def channel_ids(value):
+    """'111, 222' or '111 222' -> ['111', '222'] (no duplicates, order kept)."""
+    out = []
+    for c in str(value or "").replace(",", " ").replace(";", " ").split():
+        if c.isdigit() and c not in out:
+            out.append(c)
+    return out
+
+
+def publish_all(token, channels, embed, mark, label):
+    """Post or edit the message in every channel. One channel failing never stops the others.
+    Returns how many failed."""
+    from .discord_api import DiscordAPI
+    failed = 0
+    for channel in channels:
+        try:
+            print("%s %s in channel %s." % (label, publish(DiscordAPI(token, channel), embed, mark), channel))
+        except Exception as e:
+            failed += 1
+            print("::warning::Could not update the %s in channel %s: %s" % (label.lower(), channel, e))
+    return failed
+
+
 def main(argv=None):
     argv = argv if argv is not None else sys.argv[1:]
     get = lambda flag, default: argv[argv.index(flag) + 1] if flag in argv else default
@@ -201,17 +226,12 @@ def main(argv=None):
     if os.environ.get("RECORDS_ENABLED", "true").strip().lower() in ("0", "false", "no", "off"):
         print("The records board is switched off (RECORDS_ENABLED=false).")
         return 1 if "--strict" in argv else 0
-    token, channel = os.environ.get("DISCORD_TOKEN", ""), os.environ.get("RECORDS_CHANNEL_ID", "").strip()
-    if not token or not channel:
+    token, channels = os.environ.get("DISCORD_TOKEN", ""), channel_ids(os.environ.get("RECORDS_CHANNEL_ID", ""))
+    if not token or not channels:
         print("No DISCORD_TOKEN or RECORDS_CHANNEL_ID set, so the records board was not updated.")
         return 1 if "--strict" in argv else 0
-    from .discord_api import DiscordAPI
-    try:
-        print("Records board %s in channel %s." % (publish(DiscordAPI(token, channel), embed), channel))
-    except Exception as e:
-        print("::warning::Could not update the records board in channel %s: %s" % (channel, e))
-        return 1 if "--strict" in argv else 0   # a manual run should show red when it did not work
-    return 0
+    failed = publish_all(token, channels, embed, MARK, "Records board")
+    return 1 if failed and "--strict" in argv else 0
 
 
 if __name__ == "__main__":

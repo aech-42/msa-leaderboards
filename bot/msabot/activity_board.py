@@ -12,7 +12,7 @@ import os
 import sys
 
 from .digest import load
-from .records_board import publish, add_art, _d
+from .records_board import channel_ids, publish_all, add_art, _d
 from .site import CAP_CS
 
 MARK = "Route 666 activity board"
@@ -177,17 +177,11 @@ def main(argv=None):
         print("The activity board is switched off (ACTIVITY_ENABLED=false).")
         return bad
     token = os.environ.get("DISCORD_TOKEN", "")
-    channel = (os.environ.get("ACTIVITY_CHANNEL_ID") or os.environ.get("RECORDS_CHANNEL_ID") or "").strip()
-    if not token or not channel:
+    channels = channel_ids(os.environ.get("ACTIVITY_CHANNEL_ID") or os.environ.get("RECORDS_CHANNEL_ID"))
+    if not token or not channels:
         print("No DISCORD_TOKEN or channel set, so the activity board was not updated.")
         return bad
-    from .discord_api import DiscordAPI
-    try:
-        print("Activity board %s in channel %s." % (publish(DiscordAPI(token, channel), embed, MARK), channel))
-    except Exception as e:
-        print("::warning::Could not update the activity board in channel %s: %s" % (channel, e))
-        return bad
-    return 0
+    return bad if publish_all(token, channels, embed, MARK, "Activity board") else 0
 
 
 if __name__ == "__main__":

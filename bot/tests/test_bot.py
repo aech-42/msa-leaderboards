@@ -672,7 +672,7 @@ def test_laps_board():
     # pictures come from the site itself, and only when there is a site address
     assert e["image"]["url"] == "https://x.test/dc/1.jpg" and "thumbnail" not in e, (e.get("thumbnail"), e.get("image"))
     from PIL import Image as _I
-    assert all(_I.open("/home/claude/pkg/docs/dc/%d.jpg" % n).size[0] >= 600 for n in (1, 35))   # wide enough to keep the message full width
+    assert all(_I.open("/home/claude/pkg/docs/dc/%d.jpg" % n).size[0] >= 1000 for n in (1, 35))   # wide enough to keep the message full width
     assert "thumbnail" not in lb.build(core, rv, "") and "image" not in lb.build(core, rv, "") and rb.add_art({}, "https://x.test", None)["thumbnail"]["url"] == "https://x.test/brand.png"
     print("ok test_laps_board")
 

@@ -40,7 +40,7 @@ def _age(days):
 
 def add_art(embed, site_url, track=None):
     """A wide picture for an embed, served from the site itself (GitHub Pages): docs/dc/<track>.jpg is the track
-    photo at its own size next to the logo, 640 px wide so Discord keeps the message at full width (a narrow
+    photo at its own size next to the logo, 1040 px wide so Discord keeps the message at full width (a narrow
     image would shrink the whole message to its width). With no track there is just the logo as a small picture.
     Skipped when there is no site address."""
     if not site_url:

@@ -171,9 +171,14 @@ Posted and edited the same way as the records board, in the same channel unless 
 
 - **Hot boards:** the five tracks with the most uploads in the last 30 days.
 - **Most improved this month:** the top three climbers, by places gained on the all-vehicle track boards (newcomers not counted).
+- **Moved up the overall board:** drivers who climbed the overall ranking (the drivers with a time on all 35 tracks) since the start of the window, and anyone who just joined it.
 - **Totals:** drivers on the boards, times on the class boards, and new drivers this month.
 
-"Last 30 days" ends at the latest time on the boards, like the site's Start page. Set the variable `ACTIVITY_ENABLED` to `false` to switch it off. The manual workflow **Post the Discord boards now** posts both messages.
+"Last 30 days" ends at the latest time on the boards, like the site's Start page. Set the variable `ACTIVITY_ENABLED` to `false` to switch it off. The manual workflow **Post the Discord boards now** posts all the messages.
+
+## 3 laps board (a third pinned message)
+
+Same channel and same way of working. Uses the online 3-lap boards with perks, the ones that have a board for every vehicle. It shows recent uploads, new records (with the margin over second place; boards that got their first time ever are counted apart), empty boards (the count, the emptiest track and a few to fill, the same few all week), and the most active drivers in the last 30 days. Each driver is on a board once with their best time, so an upload here means a time that is now that driver's best. Override the channel with `LAPS_CHANNEL_ID`; set `LAPS_ENABLED` to `false` to switch it off.
 
 ## Leaderboard update post
 

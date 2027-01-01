@@ -98,6 +98,16 @@ jobs:
           ACTIVITY_ENABLED: ${{ vars.ACTIVITY_ENABLED }}
           SITE_URL: https://${{ github.repository_owner }}.github.io
         run: PYTHONPATH=bot python -m msabot.activity_board --new docs
+      - name: Update the 3 laps board in Discord
+        # Optional, like the other boards. Edits a third pinned message (recent uploads, new records, empty boards, most active).
+        if: steps.decide.outputs.go == 'true' && hashFiles('bot/msabot/laps_board.py') != ''
+        continue-on-error: true
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          LAPS_CHANNEL_ID: ${{ vars.LAPS_CHANNEL_ID || vars.RECORDS_CHANNEL_ID || '1588636703914983588' }}
+          LAPS_ENABLED: ${{ vars.LAPS_ENABLED }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io
+        run: PYTHONPATH=bot python -m msabot.laps_board --new docs
       - name: Save the new data
         if: steps.decide.outputs.go == 'true'
         run: |

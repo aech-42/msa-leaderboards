@@ -88,11 +88,41 @@ def _totals(core, boards, history, cut, anchor):
     return len(drivers), times, new
 
 
+def _overall(core, boards, history, cut):
+    """Moves on the overall board (drivers with a time on all 35 tracks, ranked by total). Compares the
+    board now with how it stood at the start of the window, rebuilt from the upload history."""
+    names, ntr = core["names"], len(core["tracks"])
+    now_best, prev_best = {}, {}
+    by = {}
+    for r in history:
+        if r[3] >= MIN_CS and r[5] < cut:
+            k = (r[0], r[1] + 1)
+            if k not in by or r[3] < by[k]:
+                by[k] = r[3]
+    for key, rows in boards["trackBoards"].items():
+        t = int(key)
+        for r in rows:
+            now_best.setdefault(r[0], {})[t] = r[2]
+            if r[3] < cut:
+                prev_best.setdefault(r[0], {})[t] = r[2]
+            elif (r[0], t) in by:
+                prev_best.setdefault(r[0], {})[t] = by[(r[0], t)]
+    def ranking(best):
+        full = sorted((sum(v.values()), n) for n, v in best.items() if len(v) == ntr)
+        return {n: i + 1 for i, (_, n) in enumerate(full)}, len(full)
+    now, total = ranking(now_best)
+    prev, _ = ranking(prev_best)
+    up = sorted(((prev[n] - now[n], n) for n in now if n in prev and now[n] < prev[n]), key=lambda x: (-x[0], now[x[1]]))
+    joined = sorted((now[n], n) for n in now if n not in prev)
+    return [(names[n], prev[n], now[n]) for _, n in up], [(names[n], r) for r, n in joined], total
+
+
 def build(core, boards, history, site_url=""):
     anchor = _anchor(boards)
     cut = anchor - WINDOW
     hot = _hot(core, history, cut, anchor)
     imp = _improved(core, boards, history, cut)
+    moves, joined, ototal = _overall(core, boards, history, cut)
     drivers, times, new = _totals(core, boards, history, cut, anchor)
     fields = []
     if hot:
@@ -106,6 +136,16 @@ def build(core, boards, history, site_url=""):
         fields.append({"name": "Most improved this month", "value": "\n".join(lines)
                        + "\nPlaces gained on the all-vehicle track boards, added up across tracks. Newcomers are not counted.",
                        "inline": False})
+    if moves or joined:
+        lines = ["**%s** · #%d to #%d (up %d)" % (n, a, b, a - b) for n, a, b in moves[:8]]
+        if len(moves) > 8:
+            lines.append("and %d more" % (len(moves) - 8))
+        lines += ["**%s** · new on the overall board at #%d" % (n, r) for n, r in joined[:3]]
+        fields.append({"name": "Moved up the overall board", "value": "\n".join(lines)
+                       + "\nThe overall board ranks the %d drivers with a time on all 35 tracks by total time." % ototal,
+                       "inline": False})
+    else:
+        fields.append({"name": "Moved up the overall board", "value": "Nobody moved up this month. The overall board ranks the %d drivers with a time on all 35 tracks." % ototal, "inline": False})
     fields.append({"name": "Totals", "value": "**%s** drivers on the boards\n**%s** times on the class boards\n**%s** new drivers this month"
                    % (format(drivers, ","), format(times, ","), format(new, ",")), "inline": False})
     e = {"title": "Route 666 activity", "color": 0xE8651A,

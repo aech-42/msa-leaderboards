@@ -614,6 +614,7 @@ def test_activity_board():
     assert "**Alpha** · 2 uploads" in f["Hot boards"] and "Beta" not in f["Hot boards"]
     imp = f["Most improved this month"]
     assert "**Cat** · up 2 places" in imp and "Dan" not in imp, imp      # Cat went 3rd -> 1st; Dan is new and not counted
+    assert "Moved up the overall board" in f   # with a single full driver nobody can move, but the field is always there
     assert "**4** drivers on the boards" in f["Totals"] and "**3** times" in f["Totals"] and "**1** new drivers" in f["Totals"], f["Totals"]
     assert e["footer"]["text"].startswith(ab.MARK) and not ab.MARK.startswith(rb.MARK) and not rb.MARK.startswith(ab.MARK)
     # the two messages never pick each other up
@@ -633,6 +634,42 @@ def test_activity_board():
         for k, v in keep.items():
             if v is not None: _os.environ[k] = v
     print("ok test_activity_board")
+
+
+def test_laps_board():
+    """3 laps message: recent uploads, new records (first-ever times counted apart), empty boards, most active drivers."""
+    from msabot import laps_board as lb, records_board as rb, activity_board as ab
+    core = {"tracks": ["Alpha", "Beta"], "vehicles": ["V1", "V2"], "meta": {"collected": "2027-01-01"}}
+    rv = {"n": ["Ann", "Bob", "Cat"], "b": {
+        "1_1": [[0, 15000, "2026-12-20"], [1, 15300, "2026-06-01"]],     # new record, 3.00 s ahead of Bob
+        "1_2": [[2, 16000, "2026-12-21"]],                                # first time ever on this board
+        "2_1": [[1, 17000, "2026-01-01"], [0, 17500, "2026-01-02"]]}}     # old record; 2_2 is empty
+    e = lb.build(core, rv, "https://x.test")
+    f = {x["name"]: x["value"] for x in e["fields"]}
+    assert f["Recent uploads"].splitlines()[0].startswith("**Alpha** · V2: 2:40.00 by Cat (21 Dec)"), f["Recent uploads"]
+    assert "**Alpha** · V1: 2:30.00 by Ann, 3.00 s ahead of Bob" in f["New records"] and "1 boards got their first time ever" in f["New records"]
+    assert "Beta" not in f["New records"].split("first time")[0]
+    assert "**1** of 4 boards have no time yet" in f["Empty boards"] and "**Beta** · V2" in f["Empty boards"]
+    assert "**Ann** · 1 times" in f["Most active drivers"] and "Bob" not in f["Most active drivers"]
+    assert e["footer"]["text"].startswith(lb.MARK) and not any(lb.MARK.startswith(m) or m.startswith(lb.MARK) for m in (rb.MARK, ab.MARK))
+    assert all(len(x["value"]) <= 1024 for x in e["fields"])
+    import os as _os
+    keep = {k: _os.environ.pop(k, None) for k in ("DISCORD_TOKEN", "RECORDS_CHANNEL_ID", "LAPS_CHANNEL_ID")}
+    try:
+        assert lb.main(["--new", "/home/claude/pkg/docs"]) == 0 and lb.main(["--new", "/home/claude/pkg/docs", "--strict"]) == 1
+    finally:
+        for k, v in keep.items():
+            if v is not None: _os.environ[k] = v
+    # overall moves: Bob improves on one of two tracks and passes Ann; Cat only completes the second track now
+    core2 = {"names": ["Ann", "Bob", "Cat"], "tracks": ["A", "B"], "vehicles": ["V"]}
+    old, new = 1000, 5_000_000
+    boards2 = {"trackBoards": {"1": [[1, 0, 9000, new], [0, 0, 10000, old], [2, 0, 11000, old]],
+                               "2": [[0, 0, 10000, old], [1, 0, 10500, old], [2, 0, 12000, new]]}}
+    hist2 = [[1, 0, 0, 11000, None, old], [0, 0, 0, 10000, None, old], [2, 0, 0, 11000, None, old],
+             [1, 0, 0, 9000, -2000, new], [0, 1, 0, 10000, None, old], [1, 1, 0, 10500, None, old], [2, 1, 0, 12000, None, new]]
+    moves, joined, total = ab._overall(core2, boards2, hist2, 2_000_000)
+    assert moves == [("Bob", 2, 1)] and joined == [("Cat", 3)] and total == 3, (moves, joined, total)
+    print("ok test_laps_board")
 
 
 def test_update_digest():

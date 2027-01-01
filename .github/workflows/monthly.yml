@@ -78,6 +78,16 @@ jobs:
           DIGEST_ENABLED: ${{ vars.DIGEST_ENABLED }}
           SITE_URL: https://${{ github.repository_owner }}.github.io
         run: PYTHONPATH=bot python -m msabot.digest --new docs --old git:HEAD
+      - name: Update the records board in Discord
+        # Optional. Edits one pinned message in the records channel (it posts and pins it the first time). A failure here never stops the update.
+        if: steps.decide.outputs.go == 'true' && hashFiles('bot/msabot/records_board.py') != ''
+        continue-on-error: true
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          RECORDS_CHANNEL_ID: ${{ vars.RECORDS_CHANNEL_ID || '1588636703914983588' }}
+          RECORDS_ENABLED: ${{ vars.RECORDS_ENABLED }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io
+        run: PYTHONPATH=bot python -m msabot.records_board --new docs
       - name: Save the new data
         if: steps.decide.outputs.go == 'true'
         run: |

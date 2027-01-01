@@ -70,3 +70,18 @@ class DiscordAPI:
     def edit(self, message_id, text):
         self._call("PATCH", "/channels/%s/messages/%s" % (self.channel, message_id),
                    json={"content": text[:1900], "allowed_mentions": {"parse": []}})
+
+    def pins(self):
+        """The pinned messages in the channel."""
+        return self._call("GET", "/channels/%s/pins" % self.channel).json()
+
+    def pin(self, message_id):
+        self._call("PUT", "/channels/%s/pins/%s" % (self.channel, message_id))
+
+    def send_embed(self, embed):
+        return self._call("POST", "/channels/%s/messages" % self.channel,
+                          json={"embeds": [embed], "allowed_mentions": {"parse": []}}).json()
+
+    def edit_embed(self, message_id, embed):
+        self._call("PATCH", "/channels/%s/messages/%s" % (self.channel, message_id),
+                   json={"embeds": [embed], "allowed_mentions": {"parse": []}})

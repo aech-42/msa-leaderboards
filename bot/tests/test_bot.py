@@ -540,6 +540,62 @@ def test_leaderboard_commands():
     assert "don't know that track" in bad["content"]
 
 
+def test_records_board():
+    """The records message: record of the week, newest class records with margins, oldest standing. One message, edited in place."""
+    from msabot import records_board as rb
+    DAY = 86400
+    now = 1_800_000_000
+    names = ["Old Timer", "Fast Fred", "Quick Quinn", "Third Tom", "Fourth Fay"] + ["D%d" % i for i in range(12)]
+    core = {"names": names, "tracks": ["Alpha", "Beta"], "vehicles": ["Dirt Bike", "Super Car"], "meta": {"collected": "2027-01-01"}}
+    def cls(first, cs, ep, n=12):
+        return [[first, cs, ep]] + [[5 + i, cs + 20 * (i + 1), ep - 10 * DAY] for i in range(n - 1)]
+    boards = {
+        "trackBoards": {"1": [[1, 1, 5000, now - 2 * DAY], [2, 0, 5040, now - 30 * DAY]], "2": [[0, 0, 6000, now - 900 * DAY], [3, 1, 6030, now - 5 * DAY], [4, 0, 6100, now - 1 * DAY]]},
+        "classBoards": {"1_1": cls(1, 5100, now - 2 * DAY), "1_2": cls(1, 5000, now - 2 * DAY), "2_1": cls(0, 6000, now - 900 * DAY),
+                        "2_2": cls(2, 6100, now - 40 * DAY)}}
+    history = [[3, 0, 0, 5200, None, now - 100 * DAY], [1, 0, 0, 5150, -50, now - 20 * DAY], [1, 0, 0, 5100, -50, now - 2 * DAY]]
+    e = rb.build(core, boards, history, "https://x.test", now)
+    f = {x["name"]: x["value"] for x in e["fields"]}
+    assert "Record of the week" in f and "Alpha" in f["Record of the week"] and "Fast Fred" in f["Record of the week"]
+    assert "improved their own 0:51.50 by 0.50 s" in f["Newest class records"]        # 5150 -> 5100
+    assert "first time set" in f["Newest class records"]
+    assert "Old Timer" in f["Oldest records standing"] and "2 years" in f["Oldest records standing"]
+    assert e["footer"]["text"].startswith(rb.MARK) and e["url"] == "https://x.test"
+    assert all(len(v["value"]) <= 1024 for v in e["fields"])
+    # nothing new this week: a random one to chase, the same one every time the same week is rebuilt
+    old = {"trackBoards": {k: [[r[0], r[1], r[2], r[3] - 40 * DAY] for r in v] for k, v in boards["trackBoards"].items()},
+           "classBoards": {k: [[r[0], r[1], r[2] - 40 * DAY] for r in v] for k, v in boards["classBoards"].items()}}
+    old["trackBoards"]["2"][2][3] = now - 1 * DAY            # somebody did post a (non-record) time this week
+    a, b = rb.build(core, old, history), rb.build(core, old, history)
+    assert a["fields"][0]["name"] == "A record to chase" and a == b
+    # publishing: edit the pinned message, else post and pin
+    class Api:
+        def __init__(self, pinned=None, recent=None, pin_fails=False):
+            self.pinned, self.recent, self.pin_fails, self.log = pinned or [], recent or [], pin_fails, []
+        def me(self): return {"id": "BOT"}
+        def pins(self): return self.pinned
+        def messages(self, n=50): return self.recent
+        def edit_embed(self, mid, emb): self.log.append(("edit", mid))
+        def send_embed(self, emb): self.log.append(("send",)); return {"id": "NEW"}
+        def pin(self, mid):
+            if self.pin_fails: raise RuntimeError("Discord said 403")
+            self.log.append(("pin", mid))
+    mine = {"id": "M1", "author": {"id": "BOT"}, "embeds": [{"footer": {"text": rb.MARK + " · data collected x"}}]}
+    other = {"id": "M2", "author": {"id": "SOMEONE"}, "embeds": [{"footer": {"text": rb.MARK}}]}
+    api = Api(pinned=[mine]); assert rb.publish(api, e) == "edited" and api.log == [("edit", "M1")]
+    api = Api(recent=[other, mine]); rb.publish(api, e); assert api.log == [("edit", "M1")]      # found among recent messages
+    api = Api(recent=[other]); assert "posted and pinned" in rb.publish(api, e) and api.log == [("send",), ("pin", "NEW")]
+    api = Api(pin_fails=True); assert "could not pin" in rb.publish(api, e)
+    import os as _os
+    keep = {k: _os.environ.pop(k, None) for k in ("DISCORD_TOKEN", "RECORDS_CHANNEL_ID")}
+    try:
+        assert rb.main(["--new", "/home/claude/pkg/docs"]) == 0 and rb.main(["--new", "/home/claude/pkg/docs", "--strict"]) == 1
+    finally:
+        for k, v in keep.items():
+            if v is not None: _os.environ[k] = v
+    print("ok test_records_board")
+
+
 def test_update_digest():
     import copy
     from msabot import digest

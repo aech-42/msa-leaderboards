@@ -39,14 +39,15 @@ def _age(days):
 
 
 def add_art(embed, site_url, track=None):
-    """A small picture for an embed, served from the site itself (GitHub Pages): a photo of the track the message
-    is about, else the logo. It is a thumbnail on purpose: a big embed image smaller than the embed would make
-    Discord shrink the whole message to that image's width. Skipped when there is no site address."""
+    """A wide picture for an embed, served from the site itself (GitHub Pages): docs/dc/<track>.jpg is the track
+    photo at its own size next to the logo, 640 px wide so Discord keeps the message at full width (a narrow
+    image would shrink the whole message to its width). With no track there is just the logo as a small picture.
+    Skipped when there is no site address."""
     if not site_url:
         return embed
     base = site_url.rstrip("/")
     if track and 1 <= int(track) <= 35:
-        embed["thumbnail"] = {"url": "%s/tr/%d.jpg" % (base, int(track))}
+        embed["image"] = {"url": "%s/dc/%d.jpg" % (base, int(track))}
     else:
         embed["thumbnail"] = {"url": base + "/brand.png"}
     return embed

@@ -670,8 +670,10 @@ def test_laps_board():
     moves, joined, total = ab._overall(core2, boards2, hist2, 2_000_000)
     assert moves == [("Bob", 2, 1)] and joined == [("Cat", 3)] and total == 3, (moves, joined, total)
     # pictures come from the site itself, and only when there is a site address
-    assert e["thumbnail"]["url"] == "https://x.test/tr/1.jpg" and "image" not in e, (e.get("thumbnail"), e.get("image"))   # small picture only: a big one narrows the message
-    assert "thumbnail" not in lb.build(core, rv, "") and rb.add_art({}, "https://x.test", None)["thumbnail"]["url"] == "https://x.test/brand.png"
+    assert e["image"]["url"] == "https://x.test/dc/1.jpg" and "thumbnail" not in e, (e.get("thumbnail"), e.get("image"))
+    from PIL import Image as _I
+    assert all(_I.open("/home/claude/pkg/docs/dc/%d.jpg" % n).size[0] >= 600 for n in (1, 35))   # wide enough to keep the message full width
+    assert "thumbnail" not in lb.build(core, rv, "") and "image" not in lb.build(core, rv, "") and rb.add_art({}, "https://x.test", None)["thumbnail"]["url"] == "https://x.test/brand.png"
     print("ok test_laps_board")
 
 

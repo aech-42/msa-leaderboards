@@ -47,7 +47,7 @@ def add_art(embed, site_url, track=None):
         return embed
     base = site_url.rstrip("/")
     if track and 1 <= int(track) <= 35:
-        embed["image"] = {"url": "%s/dc/%d.jpg?v=3" % (base, int(track))}
+        embed["image"] = {"url": "%s/dc/%d.jpg?v=4" % (base, int(track))}
     else:
         embed["thumbnail"] = {"url": base + "/brand.png"}
     return embed

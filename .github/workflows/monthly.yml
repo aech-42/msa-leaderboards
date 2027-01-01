@@ -88,6 +88,16 @@ jobs:
           RECORDS_ENABLED: ${{ vars.RECORDS_ENABLED }}
           SITE_URL: https://${{ github.repository_owner }}.github.io
         run: PYTHONPATH=bot python -m msabot.records_board --new docs
+      - name: Update the activity board in Discord
+        # Optional, like the records board. Edits a second pinned message (hot boards, most improved, totals).
+        if: steps.decide.outputs.go == 'true' && hashFiles('bot/msabot/activity_board.py') != ''
+        continue-on-error: true
+        env:
+          DISCORD_TOKEN: ${{ secrets.DISCORD_TOKEN }}
+          ACTIVITY_CHANNEL_ID: ${{ vars.ACTIVITY_CHANNEL_ID || vars.RECORDS_CHANNEL_ID || '1588636703914983588' }}
+          ACTIVITY_ENABLED: ${{ vars.ACTIVITY_ENABLED }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io
+        run: PYTHONPATH=bot python -m msabot.activity_board --new docs
       - name: Save the new data
         if: steps.decide.outputs.go == 'true'
         run: |

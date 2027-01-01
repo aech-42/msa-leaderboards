@@ -596,6 +596,45 @@ def test_records_board():
     print("ok test_records_board")
 
 
+def test_activity_board():
+    """Hot boards, most improved (places gained, newcomers excluded) and totals; edited in place next to the records message."""
+    from msabot import activity_board as ab, records_board as rb
+    DAY = 86400; now = 1_800_000_000
+    names = ["Ann", "Bob", "Cat", "Dan", "Eve"]
+    core = {"names": names, "tracks": ["Alpha", "Beta"], "vehicles": ["V"], "meta": {"collected": "2027-01-01"}}
+    old, new = now - 60 * DAY, now - 3 * DAY
+    # Alpha: before the window the order was Ann 5000, Bob 5100, Cat 5200. Cat then improves to 4900 and Dan is a newcomer at 5050
+    boards = {"trackBoards": {"1": [[2, 0, 4900, new], [0, 0, 5000, old], [3, 0, 5050, new], [1, 0, 5100, old]],
+                              "2": [[0, 0, 6000, old], [1, 0, 6100, old]]},
+              "classBoards": {"1_1": [[2, 4900, new], [0, 5000, old]], "2_1": [[0, 6000, old]]}}
+    history = [[0, 0, 0, 5000, None, old], [1, 0, 0, 5100, None, old], [2, 0, 0, 5200, None, old],
+              [2, 0, 0, 4900, -300, new], [3, 0, 0, 5050, None, new], [0, 1, 0, 6000, None, old], [1, 1, 0, 6100, None, old]]
+    e = ab.build(core, boards, history, "https://x.test")
+    f = {x["name"]: x["value"] for x in e["fields"]}
+    assert "**Alpha** · 2 uploads" in f["Hot boards"] and "Beta" not in f["Hot boards"]
+    imp = f["Most improved this month"]
+    assert "**Cat** · up 2 places" in imp and "Dan" not in imp, imp      # Cat went 3rd -> 1st; Dan is new and not counted
+    assert "**4** drivers on the boards" in f["Totals"] and "**3** times" in f["Totals"] and "**1** new drivers" in f["Totals"], f["Totals"]
+    assert e["footer"]["text"].startswith(ab.MARK) and not ab.MARK.startswith(rb.MARK) and not rb.MARK.startswith(ab.MARK)
+    # the two messages never pick each other up
+    class Api:
+        def me(self): return {"id": "BOT"}
+        def pins(self): return [{"id": "R", "author": {"id": "BOT"}, "embeds": [{"footer": {"text": rb.MARK + " x"}}]}]
+        def messages(self, n=50): return []
+        def edit_embed(self, mid, emb): self.edited = mid
+        def send_embed(self, emb): self.sent = True; return {"id": "A"}
+        def pin(self, mid): self.pinned = mid
+    api = Api(); assert rb.publish(api, e, ab.MARK) == "posted and pinned" and getattr(api, "edited", None) is None
+    import os as _os
+    keep = {k: _os.environ.pop(k, None) for k in ("DISCORD_TOKEN", "RECORDS_CHANNEL_ID", "ACTIVITY_CHANNEL_ID")}
+    try:
+        assert ab.main(["--new", "/home/claude/pkg/docs"]) == 0 and ab.main(["--new", "/home/claude/pkg/docs", "--strict"]) == 1
+    finally:
+        for k, v in keep.items():
+            if v is not None: _os.environ[k] = v
+    print("ok test_activity_board")
+
+
 def test_update_digest():
     import copy
     from msabot import digest

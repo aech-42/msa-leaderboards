@@ -138,11 +138,11 @@ def build(core, boards, history, site_url="", now=None):
     return embed
 
 
-def find_message(api, bot_id):
+def find_message(api, bot_id, mark=MARK):
     """Our own records message: pinned in the channel first, else among the recent messages."""
     def ours(m):
         return m.get("author", {}).get("id") == bot_id and any(
-            (e.get("footer") or {}).get("text", "").startswith(MARK) for e in m.get("embeds", []))
+            (e.get("footer") or {}).get("text", "").startswith(mark) for e in m.get("embeds", []))
     try:
         for m in api.pins():
             if ours(m):
@@ -155,9 +155,9 @@ def find_message(api, bot_id):
     return None
 
 
-def publish(api, embed):
+def publish(api, embed, mark=MARK):
     """Edit the existing message, or post a new one and pin it. Returns a short description."""
-    found = find_message(api, api.me()["id"])
+    found = find_message(api, api.me()["id"], mark)
     if found:
         api.edit_embed(found["id"], embed)
         return "edited"

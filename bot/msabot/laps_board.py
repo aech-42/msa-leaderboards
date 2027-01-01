@@ -16,7 +16,7 @@ import sys
 
 from .digest import load
 from .parse import fmt_cs
-from .records_board import publish, _gap
+from .records_board import publish, add_art, _gap
 
 MARK = "Route 666 3 laps board"
 WINDOW_DAYS = 30
@@ -108,6 +108,8 @@ def build(core, rv, site_url=""):
          "footer": {"text": "%s · data collected %s" % (MARK, (core.get("meta") or {}).get("collected", "?"))}}
     if site_url:
         e["url"] = site_url
+    # a photo of the track with the newest record, else the newest upload
+    add_art(e, site_url, newrec[0][1] if newrec else (flat[0][1] if flat else None))
     return e
 
 

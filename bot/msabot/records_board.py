@@ -38,6 +38,18 @@ def _age(days):
     return ("%d year%s " % (y, "" if y == 1 else "s") if y else "") + ("%d month%s" % (m, "" if m == 1 else "s") if m or not y else "")
 
 
+def add_art(embed, site_url, track=None):
+    """Pictures for an embed, served from the site itself (GitHub Pages): the logo as the small picture, and a
+    photo of the track the message is about as the big one. Skipped when there is no site address."""
+    if not site_url:
+        return embed
+    base = site_url.rstrip("/")
+    embed["thumbnail"] = {"url": base + "/brand.png"}
+    if track and 1 <= int(track) <= 35:
+        embed["image"] = {"url": "%s/tr/%d.jpg" % (base, int(track))}
+    return embed
+
+
 def _records(core, boards):
     """(tracks, classes): track records (any vehicle) and class records, each with the second place.
     tracks: [(t, name, cs, vehicle, ep, second_cs)]   classes: [(t, v, name, cs, ep, second_cs, size)]"""
@@ -76,11 +88,13 @@ def build(core, boards, history, site_url="", now=None):
     anchor = max([r[3] for rows in boards["trackBoards"].values() for r in rows]
                  + [r[2] for rows in boards["classBoards"].values() for r in rows] + [0])
     fields = []
+    pic = None
 
     # 1. record of the week: the newest overall track record, else a random one to chase
     fresh = [x for x in tracks if x[4] >= anchor - WEEK]
     if fresh:
         t, who, cs, veh, ep, second = max(fresh, key=lambda x: x[4])
+        pic = t
         prev = _before(history, names, t, None, cs, ep)
         days = max(0, (anchor - ep) // DAY)
         lines = ["**%s** in the %s: **%s** by **%s**" % (T[t - 1], veh, fmt_cs(cs), _short(who)),
@@ -91,6 +105,7 @@ def build(core, boards, history, site_url="", now=None):
     elif tracks:
         rnd = random.Random("%s:%d" % (MARK, anchor // DAY))
         t, who, cs, veh, ep, second = rnd.choice(tracks)
+        pic = t
         days = max(0, (anchor - ep) // DAY)
         lines = ["Nothing new this week, so here is one to chase.",
                  "**%s** in the %s: **%s** by **%s**" % (T[t - 1], veh, fmt_cs(cs), _short(who)),
@@ -133,6 +148,7 @@ def build(core, boards, history, site_url="", now=None):
     }
     if site_url:
         embed["url"] = site_url
+    add_art(embed, site_url, pic)
     for f in embed["fields"]:
         f["value"] = f["value"][:1020]
     return embed

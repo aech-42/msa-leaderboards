@@ -669,6 +669,9 @@ def test_laps_board():
              [1, 0, 0, 9000, -2000, new], [0, 1, 0, 10000, None, old], [1, 1, 0, 10500, None, old], [2, 1, 0, 12000, None, new]]
     moves, joined, total = ab._overall(core2, boards2, hist2, 2_000_000)
     assert moves == [("Bob", 2, 1)] and joined == [("Cat", 3)] and total == 3, (moves, joined, total)
+    # pictures come from the site itself, and only when there is a site address
+    assert e["thumbnail"]["url"] == "https://x.test/brand.png" and e["image"]["url"] == "https://x.test/tr/1.jpg", (e.get("thumbnail"), e.get("image"))
+    assert "image" not in lb.build(core, rv, "") and "thumbnail" not in lb.build(core, rv, "")
     print("ok test_laps_board")
 
 

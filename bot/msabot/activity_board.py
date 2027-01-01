@@ -12,7 +12,7 @@ import os
 import sys
 
 from .digest import load
-from .records_board import publish, _d
+from .records_board import publish, add_art, _d
 from .site import CAP_CS
 
 MARK = "Route 666 activity board"
@@ -35,7 +35,7 @@ def _hot(core, history, cut, anchor, top=5):
         if r[3] >= MIN_CS and cut <= r[5] <= anchor:
             cnt[r[1]] = cnt.get(r[1], 0) + 1
     order = sorted(cnt, key=lambda t: (-cnt[t], t))[:top]
-    return [(core["tracks"][t], cnt[t]) for t in order]
+    return [(core["tracks"][t], cnt[t], t + 1) for t in order]
 
 
 def _improved(core, boards, history, cut, top=3):
@@ -126,7 +126,7 @@ def build(core, boards, history, site_url=""):
     drivers, times, new = _totals(core, boards, history, cut, anchor)
     fields = []
     if hot:
-        lines = ["**%s** · %d uploads %s" % (t, n, "🔥" if i == 0 else "") for i, (t, n) in enumerate(hot)]
+        lines = ["**%s** · %d uploads %s" % (t, n, "🔥" if i == 0 else "") for i, (t, n, _) in enumerate(hot)]
         fields.append({"name": "Hot boards", "value": "\n".join(l.strip() for l in lines)
                        + "\nThe tracks with the most uploads in the last 30 days.", "inline": False})
     if imp:
@@ -154,6 +154,7 @@ def build(core, boards, history, site_url=""):
          "footer": {"text": "%s · data collected %s" % (MARK, (core.get("meta") or {}).get("collected", "?"))}}
     if site_url:
         e["url"] = site_url
+    add_art(e, site_url, hot[0][2] if hot else None)      # a photo of the hottest track
     return e
 
 
